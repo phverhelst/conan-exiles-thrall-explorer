@@ -35,6 +35,7 @@ simulation.
 import csv
 import io
 import math
+import re
 import urllib.request
 
 MAX_LEVEL = 20
@@ -45,6 +46,34 @@ SHEET_CSV_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=
 SHEET_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit"
 
 COMBAT_KINDS = ("thrall", "compagnon")
+
+ROMAN = re.compile(r"\s(?:I|II|III|IV)$")
+# Noms génériques portés par des thralls sans palier dans leur identifiant.
+GENERIC_NAMES = ("Devotee", "Barkeeper", "Slaver")
+
+
+def classify_tier(f):
+    """Palier et statut « nommé ».
+
+    En jeu, les thralls T4 portent un nom propre. Les identifiants avec palier
+    (…_4_…) donnent T4 directement. Les identifiants sans palier désignent des
+    thralls uniques à emplacement fixe (Berserker, Lian, Teimos…), eux aussi
+    nommés et de rang T4, ou des cas génériques (Devotee, tavernier…). On les
+    distingue par le nom de la table de référence : un nom en chiffres romains
+    (« Nordheimer Fighter III ») ou de la liste GENERIC_NAMES est générique.
+    """
+    ref_name = (f.get("ref") or {}).get("name") or ""
+    if f["kind"] == "compagnon":
+        f["named"], f["tier_inferred"] = True, False
+        return
+    if f["tier"] is not None:
+        f["named"], f["tier_inferred"] = f["tier"] == 4, False
+        return
+    if f["unique"] and ref_name and not ROMAN.search(ref_name) \
+            and not any(g in ref_name for g in GENERIC_NAMES):
+        f["tier"], f["named"], f["tier_inferred"] = 4, True, True
+    else:
+        f["named"], f["tier_inferred"] = False, False
 
 
 def download_reference(path, url=SHEET_CSV_URL):
@@ -148,6 +177,7 @@ def analyse(data, ref):
     for f in data["followers"]:
         r = ref.get(f["spawn_row"]) if ref else None
         f["ref"] = r
+        classify_tier(f)
         if r and r.get("name") and not f.get("custom_name") and f["kind"] in ("thrall", "compagnon", "tavernier", "artiste"):
             f["name"] = r["name"]
         proj = projection(f)

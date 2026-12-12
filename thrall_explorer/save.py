@@ -79,7 +79,7 @@ def split_camel(s):
 
 def parse_spawn_row(row):
     """Exile_Cook_1_Zamorian -> faction, rôle, palier, race (au mieux)."""
-    info = {"faction": None, "role": None, "tier": None, "row_race": None, "named": False}
+    info = {"faction": None, "role": None, "tier": None, "row_race": None, "unique": False}
     if not row:
         return info
     rest = row
@@ -95,8 +95,8 @@ def parse_spawn_row(row):
         info["tier"] = int(m.group("tier"))
         info["row_race"] = m.group("race")
     else:
-        # Pas de motif « rôle_palier » : thrall nommé (unique) ou compagnon.
-        info["named"] = True
+        # Pas de motif « rôle_palier » : thrall unique (emplacement fixe) ou spécial.
+        info["unique"] = True
         info["role"] = split_camel(rest.replace("_", " "))
     return info
 
@@ -196,14 +196,14 @@ def load(path):
             return v.split("::", 1)[1] if v and "::" in v else v
 
         if kind in ("familier", "monture", "golem"):
-            spawn["tier"], spawn["named"], spawn["faction"] = None, False, None
+            spawn["tier"], spawn["unique"], spawn["faction"] = None, False, None
         if custom_name:
             name = custom_name
         elif kind == "compagnon":
             name = "Freya" if "Warrior" in cls else "Liu Fei" if "Sorcerer" in cls else split_camel(cls)
         elif species:
             name = species
-        elif spawn["named"]:
+        elif spawn["unique"]:
             name = spawn["role"]
         else:
             name = spawn["role"] or split_camel(cls)
@@ -220,7 +220,9 @@ def load(path):
             "spawn_row": row,
             "faction": spawn["faction"],
             "role": spawn["role"],
-            "tier": "nommé" if spawn["named"] else spawn["tier"],
+            "tier": spawn["tier"],          # palier lu dans l'identifiant (ou None)
+            "unique": spawn["unique"],      # identifiant sans palier : thrall unique ou spécial
+            "named": False,                 # établi dans analysis.py
             "race": race,
             "god": god,
             "female": female,

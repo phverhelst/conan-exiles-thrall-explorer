@@ -91,6 +91,9 @@
 </div>
 <div class="bar">
   <span class="muted">Palier</span><div class="chips" id="tiers"></div>
+  <label title="En jeu, les thralls T4 portent un nom propre"><input type="checkbox" id="namedOnly"> ★ nommés seulement</label>
+  <label>Apparition <select id="spawn"><option value="">toutes</option>
+    <option value="camp">tirés au hasard (camp)</option><option value="unique">uniques (emplacement fixe)</option></select></label>
   <label>Faction <select id="faction"><option value="">toutes</option></select></label>
   <label>Niveau <input id="minLevel" type="number" min="0" max="20" value="0" style="width:56px"> à
     <input id="maxLevel" type="number" min="0" max="20" value="20" style="width:56px"></label>
@@ -132,7 +135,7 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const kindColor = k => css("--k-" + k) || "#bbb";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const nf = (v, d = 0) => v == null ? "—" : Number(v).toLocaleString("fr-BE", { minimumFractionDigits: d, maximumFractionDigits: d });
-const tierKey = f => f.tier === "nommé" ? "N" : f.tier ? "T" + f.tier : "-";
+const tierKey = f => f.tier ? "T" + f.tier : "-";
 if (!DATA.reference_loaded) document.getElementById("noref").hidden = false;
 
 // Rangs parmi les combattants (thralls + compagnons) pour situer chaque follower
@@ -141,7 +144,8 @@ const rank20 = new Map([...combatants].sort((a, b) => b.combat_20.value - a.comb
 
 // ------------------------------------------------------------------ état & filtres
 const state = { q: "", kinds: new Set(Object.keys(KIND_LABEL).filter(k => F.some(f => f.kind === k))),
-  tiers: new Set(["T1", "T2", "T3", "T4", "N", "-"]), faction: "", minLevel: 0, maxLevel: 20, proj: false,
+  tiers: new Set(["T1", "T2", "T3", "T4", "-"]), faction: "", minLevel: 0, maxLevel: 20, proj: false,
+  namedOnly: false, spawn: "",
   sort: DATA.reference_loaded ? "value20" : "level", dir: -1, sel: null, view: "list" };
 
 function chip(container, label, on, toggle) {
@@ -157,7 +161,7 @@ for (const k of [...state.kinds]) {
     () => { state.kinds.has(k) ? state.kinds.delete(k) : state.kinds.add(k); return state.kinds.has(k); });
   kindChips[k].style.borderColor = kindColor(k);
 }
-const TIER_LABEL = { T1: "T1", T2: "T2", T3: "T3", T4: "T4", N: "★ nommés", "-": "sans palier" };
+const TIER_LABEL = { T1: "T1", T2: "T2", T3: "T3", T4: "T4", "-": "sans palier" };
 for (const t of Object.keys(TIER_LABEL)) {
   const n = F.filter(f => tierKey(f) === t).length;
   if (!n) { state.tiers.delete(t); continue; }
@@ -171,6 +175,8 @@ facSel.onchange = () => { state.faction = facSel.value; refresh(); };
 document.getElementById("q").oninput = e => { state.q = e.target.value.toLowerCase(); refresh(); };
 document.getElementById("minLevel").oninput = e => { state.minLevel = +e.target.value || 0; refresh(); };
 document.getElementById("maxLevel").oninput = e => { state.maxLevel = e.target.value === "" ? 20 : +e.target.value; refresh(); };
+document.getElementById("namedOnly").onchange = e => { state.namedOnly = e.target.checked; refresh(); };
+document.getElementById("spawn").onchange = e => { state.spawn = e.target.value; refresh(); };
 document.getElementById("showProj").onchange = e => { state.proj = e.target.checked; refresh(); };
 document.getElementById("preset").onclick = () => {
   for (const [k, el] of Object.entries(kindChips)) {
@@ -182,6 +188,8 @@ document.getElementById("preset").onclick = () => {
 
 function visible() {
   return F.filter(f => state.kinds.has(f.kind) && state.tiers.has(tierKey(f))
+    && (!state.namedOnly || f.named)
+    && (!state.spawn || (state.spawn === "unique") === !!f.unique)
     && (!state.faction || f.faction === state.faction)
     && f.level >= state.minLevel && f.level <= state.maxLevel
     && (!state.q || [f.name, f.race, f.faction, f.role, f.spawn_row, f.species, f.god, KIND_LABEL[f.kind], f.ref && f.ref.type]
@@ -195,7 +203,9 @@ const COLS = [
   { k: "name", t: "Nom", get: f => f.name.toLowerCase(), html: f => `<span class="dot" style="background:${kindColor(f.kind)}"></span>${esc(f.name)}` },
   { k: "kind", t: "Type", get: f => (f.ref && f.ref.type) || f.kind, html: f => esc((f.ref && f.ref.type) || KIND_LABEL[f.kind]) },
   { k: "faction", t: "Faction", get: f => f.faction || "", html: f => esc(f.faction || "—") },
-  { k: "tier", t: "Pal.", get: f => f.tier === "nommé" ? 5 : (f.tier || 0), html: f => f.tier === "nommé" ? "★" : (f.tier ? "T" + f.tier : "—") },
+  { k: "tier", t: "Pal.", title: "Palier ; ★ = nommé ; « u » = thrall unique à emplacement fixe",
+    get: f => (f.tier || 0) + (f.named ? .5 : 0),
+    html: f => (f.tier ? "T" + f.tier : "—") + (f.named ? " ★" : "") + (f.unique && f.kind !== "compagnon" ? ' <span class="muted">u</span>' : "") },
   { k: "level", t: "Niv.", get: f => f.level, html: f => f.level, num: true },
   ...ATTRS.filter(([k]) => MAIN_ATTRS.includes(k)).map(([key, label, abbr], i) => ({ k: key, t: abbr, title: label, num: true, att: true, grp: i === 0,
     get: f => attrVal(f, key), html: f => state.proj && f.proj.levels_left ? `<span class="proj">${nf(attrVal(f, key))}</span>` : nf(attrVal(f, key)) })),
@@ -275,7 +285,7 @@ function select(id) {
   const tp = pos ? `TeleportPlayer ${pos.map(v => Math.round(v)).join(" ")}` : "";
   document.getElementById("detail").innerHTML = `
     <h2>${esc(f.name)}</h2>
-    <div class="sub">${esc((r && r.type) || KIND_LABEL[f.kind])}${f.faction ? " · " + esc(f.faction) : ""}${f.tier ? " · " + (f.tier === "nommé" ? "★ nommé" : "palier " + f.tier) : ""}${f.race ? " · " + esc(f.race) : ""}</div>
+    <div class="sub">${esc((r && r.type) || KIND_LABEL[f.kind])}${f.faction ? " · " + esc(f.faction) : ""}${f.tier ? " · T" + f.tier : ""}${f.named ? " ★ nommé" : ""}${f.kind === "compagnon" ? "" : f.unique ? " · unique (emplacement fixe)" : f.tier ? " · tiré au hasard (camp)" : ""}${f.race ? " · " + esc(f.race) : ""}</div>
     ${verdict(f)}
     <dl>
       <dt>Niveau</dt><dd>${f.level} <span class="muted">(${nf(f.xp)} XP, courbe ${esc(f.xp_curve || "?")})</span></dd>

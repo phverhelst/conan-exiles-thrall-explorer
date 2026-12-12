@@ -116,6 +116,16 @@ la sauvegarde. Leur effet est déjà compté dans les attributs affichés. Pour
 avoir les noms, copiez `perks.example.json` en `perks.json`, complétez-le au fil
 des parties en regardant les noms en jeu, et passez-le avec `--perks perks.json`.
 
+Le **palier** est lu dans l'identifiant de la table d'apparition (`…_4_…` pour
+T4). En jeu, les T4 portent un nom propre, ce que confirme la table de
+référence. Les identifiants sans palier (`Forgotten_Tribe_Berserker`,
+`Heirs_of_the_North_Lian`, `Teimos`…) désignent des thralls uniques à
+emplacement fixe. Ils sont classés T4 et « nommés » quand la table de référence
+leur donne un nom propre ; sinon (Devotee, tavernier, noms en chiffres romains)
+ils restent sans palier. La page permet de filtrer par palier, sur les seuls
+nommés, et par mode d'apparition (camp aléatoire ou unique). Cette déduction est
+une heuristique : `classify_tier` dans `analysis.py`.
+
 Les **noms** viennent, dans cet ordre, du nom présent dans la sauvegarde, de la
 table de référence (en anglais, par exemple « Ogra the Headcleaver »), puis
 d'une reconstitution à partir de la table d'apparition (par exemple
