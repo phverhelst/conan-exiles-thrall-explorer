@@ -162,7 +162,8 @@ def load(path):
         race = enum_params.get("Race", "").replace("CharacterRace::", "")
         if race in ("", "None"):
             race = spawn["row_race"] if spawn["row_race"] in RACES else None
-        god = enum_params.get("God", "").replace("CharacterGod::", "") or None
+        god = enum_params.get("God", "").replace("CharacterGod::", "")
+        god = None if god in ("", "None") else god
         female = layout.get("BoolParams", {}).get("IsFemale") if layout else None
 
         prog = safe(U.decode_tagged_blob, props.get("m_ProgressionInfo"), {}) or {}
@@ -230,6 +231,8 @@ def load(path):
             "perk_type": safe(U.decode_string, props.get("m_PerkType")),
             "perks": safe(U.decode_string_array, props.get("m_OwnedPerks"), []) or [],
             "food_tier": prog.get("CurrentFoodBonusTier"),
+            "growth_rate1": prog.get("baseGrowthRate1"),
+            "growth_rate2": prog.get("baseGrowthRate2"),
             "health": int(stats.get(STAT_HEALTH, 0)),
             "attributes": attrs,
             "tactic": enum_tail("TacticType"),
@@ -239,7 +242,6 @@ def load(path):
             "owner": owner,
             "pos": [x, y, z] if x is not None else None,
             "home": home,
-            "layout": compact_layout(layout),
         })
 
     # Contexte de la carte : autres acteurs placés (bâtiments, placeables)
@@ -251,25 +253,3 @@ def load(path):
     followers.sort(key=lambda f: (-f["level"], f["name"]))
     return {"followers": followers, "world": world,
             "players": list(chars.values()), "guilds": list(guilds.values())}
-
-
-def compact_layout(layout):
-    """Ne garde que ce qui sert au portrait-robot."""
-    if not layout:
-        return None
-    mesh = layout.get("MeshLayout", {})
-    tint = layout.get("TintLayout", {})
-    scal = layout.get("ScalarParams", {})
-    out = {
-        "head": mesh.get("Head"), "hair": mesh.get("Hair"),
-        "facial_hair": mesh.get("FacialHair"),
-        "skin": tint.get("Skin"), "hair_tint": tint.get("Hair"),
-        "eyebrows": tint.get("Eyebrows"), "warpaint": tint.get("Warpaint"),
-        "female": layout.get("BoolParams", {}).get("IsFemale", False),
-        "race": layout.get("EnumParams", {}).get("Race", "").replace("CharacterRace::", ""),
-    }
-    for k in ("Height", "EyeSize", "EyeAngle", "NoseSize", "NoseWidth",
-              "JawWidth", "ChinWidth", "CheekWidth", "LipSize", "EarSize"):
-        if k in scal:
-            out[k] = round(scal[k], 3)
-    return out

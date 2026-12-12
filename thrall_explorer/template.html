@@ -7,7 +7,7 @@
 <style>
   :root {
     --bg: #15120f; --panel: #1e1a16; --panel2: #262019; --line: #3a3027;
-    --ink: #e9dfcf; --mute: #a3937c; --gold: #d4a64a; --blood: #a8402f;
+    --ink: #e9dfcf; --mute: #a3937c; --gold: #d4a64a; --good: #7fb069; --bad: #c8553d;
     --k-thrall: #d4a64a; --k-artiste: #c77dba; --k-familier: #6fb36a;
     --k-monture: #5fa3c9; --k-golem: #9a9a9a; --k-compagnon: #e8664a; --k-tavernier: #c9a36f;
   }
@@ -21,43 +21,43 @@
   .tabs { margin-left: auto; display: flex; gap: 4px; }
   .tabs button, .btn { background: var(--panel2); color: var(--ink); border: 1px solid var(--line);
     padding: 5px 12px; border-radius: 4px; cursor: pointer; font: inherit; }
-  .tabs button.on { background: var(--gold); color: #1a140c; border-color: var(--gold); }
-  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 18px;
+  .tabs button.on, .btn.on { background: var(--gold); color: #1a140c; border-color: var(--gold); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 18px;
     border-bottom: 1px solid var(--line); background: var(--panel); }
   .bar input, .bar select { background: var(--bg); color: var(--ink); border: 1px solid var(--line);
-    padding: 5px 8px; border-radius: 4px; font: inherit; }
+    padding: 4px 8px; border-radius: 4px; font: inherit; }
   .bar label { color: var(--mute); display: flex; gap: 6px; align-items: center; }
   .chips { display: flex; gap: 4px; flex-wrap: wrap; }
   .chip { border: 1px solid var(--line); border-radius: 12px; padding: 2px 10px; cursor: pointer;
     color: var(--mute); user-select: none; }
-  .chip.on { color: #16110b; }
-  main { display: grid; grid-template-columns: 1fr 380px; height: calc(100% - 108px); }
+  .chip.on { color: #16110b; background: var(--gold); }
+  .warn { background: #3a2417; border-bottom: 1px solid var(--line); padding: 6px 18px; color: #e6b98a; font-size: 13px; }
+  main { display: grid; grid-template-columns: 1fr 400px; height: calc(100% - 150px); }
   #listView, #mapView { overflow: auto; }
   #mapView { position: relative; overflow: hidden; }
   table { border-collapse: collapse; width: 100%; }
   th { position: sticky; top: 0; background: var(--panel2); color: var(--mute); font-weight: 600;
     text-align: left; padding: 6px 6px; cursor: pointer; white-space: nowrap; z-index: 1;
     border-bottom: 1px solid var(--line); }
+  th.grp { border-left: 2px solid var(--line); }
+  td.grp { border-left: 2px solid #2d251d; }
   th.num, td.num { text-align: right; }
   th.sorted { color: var(--gold); }
-  td { padding: 3px 6px; border-bottom: 1px solid #251f19; white-space: nowrap; }
+  td { padding: 4px 6px; border-bottom: 1px solid #251f19; white-space: nowrap; font-variant-numeric: tabular-nums; }
   tr { cursor: pointer; }
   tr:hover td { background: #241e18; }
   tr.sel td { background: #3a2e1d; }
-  td.att { font-variant-numeric: tabular-nums; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-  .mini svg { width: 34px; height: 34px; display: block; }
   .muted { color: var(--mute); }
+  .proj { color: #e9c983; }
   aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 16px; }
   aside h2 { margin: 4px 0 2px; font: 600 19px Georgia, serif; color: var(--gold); }
   aside .sub { color: var(--mute); margin-bottom: 10px; }
-  .portrait { display: flex; justify-content: center; background: radial-gradient(#2c241c, #17130f);
-    border: 1px solid var(--line); border-radius: 6px; margin-bottom: 12px; }
-  .portrait svg { width: 200px; height: 200px; }
-  .attr { display: grid; grid-template-columns: 92px 1fr 34px; gap: 8px; align-items: center; margin: 3px 0; }
-  .attr .track { height: 10px; background: #2a231c; border-radius: 5px; position: relative; overflow: hidden; }
-  .attr .fill { position: absolute; inset: 0 auto 0 0; background: var(--gold); border-radius: 5px; }
-  .attr .g { color: var(--mute); font-size: 12px; }
+  .verdict { background: var(--panel2); border-left: 3px solid var(--gold); padding: 8px 10px; margin: 10px 0; border-radius: 3px; }
+  table.kv { width: 100%; margin: 4px 0; }
+  table.kv td { padding: 2px 4px; border-bottom: 1px solid #2a231c; cursor: default; }
+  table.kv tr:hover td { background: none; }
+  table.kv th { position: static; background: none; padding: 2px 4px; cursor: default; font-size: 12px; }
   dl { display: grid; grid-template-columns: 120px 1fr; gap: 3px 10px; margin: 10px 0; }
   dt { color: var(--mute); }
   dd { margin: 0; overflow-wrap: anywhere; }
@@ -72,6 +72,8 @@
     padding: 4px 8px; border-radius: 4px; font-size: 12px; display: none; }
   .maptools { position: absolute; top: 10px; left: 10px; display: flex; gap: 4px; }
   .note { color: var(--mute); font-size: 12px; margin-top: 12px; }
+  details { margin-top: 12px; color: var(--mute); font-size: 12px; }
+  details summary { cursor: pointer; }
 </style>
 </head>
 <body>
@@ -84,13 +86,22 @@
   </div>
 </header>
 <div class="bar">
-  <input id="q" type="search" placeholder="Rechercher (nom, race, faction, rôle…)" size="34">
+  <input id="q" type="search" placeholder="Rechercher (nom, race, faction, rôle…)" size="30">
   <div class="chips" id="kinds"></div>
+</div>
+<div class="bar">
+  <span class="muted">Palier</span><div class="chips" id="tiers"></div>
   <label>Faction <select id="faction"><option value="">toutes</option></select></label>
-  <label>Niveau min. <input id="minLevel" type="number" min="0" max="20" value="0" style="width:60px"></label>
+  <label>Niveau <input id="minLevel" type="number" min="0" max="20" value="0" style="width:56px"> à
+    <input id="maxLevel" type="number" min="0" max="20" value="20" style="width:56px"></label>
+  <label title="Affiche dans le tableau les attributs attendus au niveau 20 plutôt que les valeurs actuelles">
+    <input type="checkbox" id="showProj"> attributs projetés niv. 20</label>
+  <button class="btn" id="preset">Combattants à monter</button>
   <span class="muted" id="count"></span>
   <button class="btn" id="csv">Export CSV</button>
 </div>
+<div class="warn" id="noref" hidden>Table de référence absente : multiplicateurs de dégâts et PV projetés indisponibles.
+  Relancez avec <b>--update-stats</b>.</div>
 <main>
   <section id="listView"><table id="tbl"><thead></thead><tbody></tbody></table></section>
   <section id="mapView" hidden>
@@ -102,7 +113,9 @@
     </div>
     <div id="tip"></div>
   </section>
-  <aside id="detail"><p class="muted">Clique sur un follower pour voir sa fiche.</p></aside>
+  <aside id="detail"><p class="muted">Clique sur un follower pour voir sa fiche.</p>
+    <p class="note">Le tableau classe par défaut sur la <b>valeur au niveau 20</b> : dégâts relatifs × PV / 1000,
+      calculés à partir des attributs attendus au niveau 20 et de la table de référence des thralls.</p></aside>
 </main>
 
 <script id="data" type="application/json">/*DATA*/</script>
@@ -111,97 +124,45 @@
 const DATA = JSON.parse(document.getElementById("data").textContent);
 const F = DATA.followers;
 const ATTRS = DATA.attributes;           // [[clé, libellé, abréviation], ...]
+const MAIN_ATTRS = ["strength", "agility", "vitality", "grit"];
 const KIND_LABEL = { thrall: "Thrall", artiste: "Artiste", familier: "Familier", monture: "Monture",
   golem: "Golem", compagnon: "Compagnon", tavernier: "Tavernier", autre: "Autre" };
 const PERKS = DATA.perk_names || {};
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const kindColor = k => css("--k-" + k) || "#bbb";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nf = (v, d = 0) => v == null ? "—" : Number(v).toLocaleString("fr-BE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const tierKey = f => f.tier === "nommé" ? "N" : f.tier ? "T" + f.tier : "-";
+if (!DATA.reference_loaded) document.getElementById("noref").hidden = false;
 
-// ------------------------------------------------------------------ portrait-robot
-// Approximation stylisée à partir de CharacterLayout : ce n'est PAS le modèle 3D du jeu.
-const SKIN = ["#f1d3bd", "#e8c2a3", "#ddb08e", "#c99772", "#b07f5a", "#93653f", "#7a4f30", "#5e3a22", "#46291a"];
-const HAIR = ["#1b1612", "#2b2018", "#3d2a1b", "#57391f", "#6e4826", "#8a5a2b", "#a8743a",
-              "#c9974f", "#d9bf7a", "#e7d9b0", "#9c3b22", "#bdbdbd"];
-const RACE_TONE = { Nordheimer: [0, 2], Cimmerian: [0, 3], Hyborian: [1, 3], Aquilonian: [1, 3],
-  Zingarian: [2, 4], Hyrkanian: [2, 4], Khitan: [1, 3], Zamorian: [2, 5], Shemite: [3, 5],
-  Stygian: [3, 6], Lemurian: [2, 5], Kushite: [6, 8], Darfari: [6, 8] };
-const RACE_HAIR_MAX = { Kushite: 2, Darfari: 2, Stygian: 3, Shemite: 3, Zamorian: 4, Khitan: 1,
-  Hyrkanian: 3, Zingarian: 4, Lemurian: 3 };
-const PET_ICON = { Cheval: "🐎", Chameau: "🐫", Rhinocéros: "🦏", Chat: "🐈", Lynx: "🐈", Tigre: "🐅",
-  Loup: "🐺", Chien: "🐕", Ours: "🐻", Éléphant: "🐘", Cobra: "🐍", "Géant du givre": "🧊", Golem: "🗿" };
-
-function portrait(f) {
-  const L = f.layout;
-  if (!L) {
-    const icon = PET_ICON[f.species] || (f.kind === "golem" ? "🗿" : "❔");
-    return `<svg viewBox="0 0 100 100"><text x="50" y="66" font-size="52" text-anchor="middle">${icon}</text></svg>`;
-  }
-  // La teinte est un index dans une palette propre à chaque race : on la replace
-  // dans une plage de carnation plausible pour la race (approximation).
-  const tone = RACE_TONE[L.race] ?? [1, 5];
-  const si = tone[0] + Math.round(((L.skin ?? 2) % 9) / 8 * (tone[1] - tone[0]));
-  const skin = SKIN[Math.min(SKIN.length - 1, Math.max(0, si))];
-  const hmax = RACE_HAIR_MAX[L.race] ?? HAIR.length - 1;
-  const hair = HAIR[Math.round(((L.hair_tint ?? 3) % 11) / 10 * hmax)];
-  const fem = !!L.female || f.name === "Liu Fei";
-  const jaw = 1 + 0.12 * (L.JawWidth ?? 0) + 0.04 * (L.CheekWidth ?? 0) - (fem ? 0.05 : 0);
-  const head = L.head ?? 0;
-  const fw = 21 * jaw * (1 + 0.03 * ((head % 3) - 1));        // demi-largeur du visage
-  const fh = 27 + (head % 2) * 2;
-  const eye = 2.6 * Math.max(0.7, Math.min(1.4, L.EyeSize ?? 1));
-  const tilt = Math.max(-8, Math.min(8, L.EyeAngle ?? 0));
-  const nose = 5 * Math.max(0.7, Math.min(1.4, L.NoseSize ?? 1));
-  const lip = 6 * (1 + 0.25 * Math.max(-1, Math.min(1, L.LipSize ?? 0)));
-  const style = (L.hair ?? 0) % 6;
-  const bald = L.hair === -1 || L.hair === -2;
-  let back = "", front = "";
-  if (!bald) {
-    if (fem || style === 2) back = `<path d="M${50 - fw - 4},44 Q50,${6 - style} ${50 + fw + 4},44 L${50 + fw + 6},${style === 1 ? 70 : 92} L${50 - fw - 6},${style === 1 ? 70 : 92} Z" fill="${hair}"/>`;
-    const fringe = [
-      `M${50 - fw},44 Q50,8 ${50 + fw},44 Q${50 + fw - 4},28 50,26 Q${50 - fw + 4},28 ${50 - fw},44 Z`,
-      `M${50 - fw},42 Q50,10 ${50 + fw},42 L${50 + fw - 3},32 Q50,22 ${50 - fw + 3},32 Z`,
-      `M${50 - fw - 1},46 Q50,4 ${50 + fw + 1},46 Q${50 + fw - 8},24 ${50 - 2},30 Q${50 - fw + 6},26 ${50 - fw - 1},46 Z`,
-      `M${50 - fw + 2},36 Q50,16 ${50 + fw - 2},36 Q50,28 ${50 - fw + 2},36 Z`,
-      `M${50 - fw},44 Q${50 - 6},6 ${50 + fw},40 Q${50 + 4},24 ${50 - fw},44 Z`,
-      `M${50 - fw},40 Q50,12 ${50 + fw},40 Q50,30 ${50 - fw},40 Z`,
-    ][style];
-    front = `<path d="${fringe}" fill="${hair}"/>`;
-    if (style === 3 && fem) front += `<circle cx="50" cy="12" r="8" fill="${hair}"/>`;
-  }
-  const beard = !fem && L.facial_hair != null && L.facial_hair >= 0
-    ? `<path d="M${50 - fw + 2},58 Q50,${96 + (L.facial_hair % 3) * 4} ${50 + fw - 2},58 Q50,74 ${50 - fw + 2},58 Z" fill="${hair}" opacity=".95"/>` : "";
-  const paint = L.warpaint ? `<path d="M${50 - fw + 5},52 l10,-3 M${50 + fw - 5},52 l-10,-3" stroke="#8b1d1d" stroke-width="2.5" opacity=".8"/>` : "";
-  const brow = (x, s) => `<path d="M${x - 5},${43 + s * tilt * .15} q5,-3 10,0" stroke="${hair}" stroke-width="${fem ? 1.4 : 2.2}" fill="none"/>`;
-  return `<svg viewBox="0 0 100 100">
-    ${back}
-    <rect x="${50 - 9}" y="${50 + fh - 8}" width="18" height="16" fill="${skin}"/>
-    <path d="M18,100 Q50,${74 + fh - 25} 82,100 Z" fill="#4a3b2c"/>
-    <ellipse cx="${50 - fw}" cy="52" rx="3.5" ry="${5 * (L.EarSize ?? 1)}" fill="${skin}"/>
-    <ellipse cx="${50 + fw}" cy="52" rx="3.5" ry="${5 * (L.EarSize ?? 1)}" fill="${skin}"/>
-    <path d="M${50 - fw},44 Q${50 - fw},${50 + fh} 50,${50 + fh} Q${50 + fw},${50 + fh} ${50 + fw},44 Q${50 + fw},20 50,20 Q${50 - fw},20 ${50 - fw},44 Z" fill="${skin}"/>
-    ${paint}${brow(42, 1)}${brow(58, -1)}
-    <g transform="rotate(${tilt},42,48)"><ellipse cx="42" cy="48" rx="${eye}" ry="${eye * .65}" fill="#fff"/><circle cx="42" cy="48" r="${eye * .5}" fill="#2a2016"/></g>
-    <g transform="rotate(${-tilt},58,48)"><ellipse cx="58" cy="48" rx="${eye}" ry="${eye * .65}" fill="#fff"/><circle cx="58" cy="48" r="${eye * .5}" fill="#2a2016"/></g>
-    <path d="M50,50 L${50 - nose * .5},${50 + nose * 1.3} L${50 + nose * .4},${50 + nose * 1.3}" stroke="#0004" stroke-width="1.3" fill="none"/>
-    <path d="M${50 - lip},${62 + (fh - 27) * .4} Q50,${65 + (fh - 27) * .4} ${50 + lip},${62 + (fh - 27) * .4}" stroke="${fem ? "#a2453d" : "#6d3b2c"}" stroke-width="${fem ? 2.4 : 1.6}" fill="none" stroke-linecap="round"/>
-    ${beard}${front}
-  </svg>`;
-}
+// Rangs parmi les combattants (thralls + compagnons) pour situer chaque follower
+const combatants = F.filter(f => f.combat_20 && (f.kind === "thrall" || f.kind === "compagnon"));
+const rank20 = new Map([...combatants].sort((a, b) => b.combat_20.value - a.combat_20.value).map((f, i) => [f.id, i + 1]));
 
 // ------------------------------------------------------------------ état & filtres
 const state = { q: "", kinds: new Set(Object.keys(KIND_LABEL).filter(k => F.some(f => f.kind === k))),
-  faction: "", minLevel: 0, sort: "level", dir: -1, sel: null, view: "list" };
+  tiers: new Set(["T1", "T2", "T3", "T4", "N", "-"]), faction: "", minLevel: 0, maxLevel: 20, proj: false,
+  sort: DATA.reference_loaded ? "value20" : "level", dir: -1, sel: null, view: "list" };
 
-const kindsEl = document.getElementById("kinds");
-for (const k of state.kinds) {
-  const n = F.filter(f => f.kind === k).length;
+function chip(container, label, on, toggle) {
   const el = document.createElement("span");
-  el.className = "chip on"; el.dataset.k = k; el.style.background = kindColor(k);
-  el.textContent = `${KIND_LABEL[k]} (${n})`;
-  el.onclick = () => { state.kinds.has(k) ? state.kinds.delete(k) : state.kinds.add(k);
-    el.classList.toggle("on"); el.style.background = state.kinds.has(k) ? kindColor(k) : ""; refresh(); };
-  kindsEl.appendChild(el);
+  el.className = "chip" + (on ? " on" : ""); el.textContent = label;
+  el.onclick = () => { el.classList.toggle("on", toggle()); refresh(); };
+  container.appendChild(el); return el;
+}
+const kindChips = {};
+for (const k of [...state.kinds]) {
+  const n = F.filter(f => f.kind === k).length;
+  kindChips[k] = chip(document.getElementById("kinds"), `${KIND_LABEL[k]} (${n})`, true,
+    () => { state.kinds.has(k) ? state.kinds.delete(k) : state.kinds.add(k); return state.kinds.has(k); });
+  kindChips[k].style.borderColor = kindColor(k);
+}
+const TIER_LABEL = { T1: "T1", T2: "T2", T3: "T3", T4: "T4", N: "★ nommés", "-": "sans palier" };
+for (const t of Object.keys(TIER_LABEL)) {
+  const n = F.filter(f => tierKey(f) === t).length;
+  if (!n) { state.tiers.delete(t); continue; }
+  chip(document.getElementById("tiers"), `${TIER_LABEL[t]} (${n})`, true,
+    () => { state.tiers.has(t) ? state.tiers.delete(t) : state.tiers.add(t); return state.tiers.has(t); });
 }
 const factions = [...new Set(F.map(f => f.faction).filter(Boolean))].sort();
 const facSel = document.getElementById("faction");
@@ -209,103 +170,153 @@ for (const fa of factions) facSel.add(new Option(fa, fa));
 facSel.onchange = () => { state.faction = facSel.value; refresh(); };
 document.getElementById("q").oninput = e => { state.q = e.target.value.toLowerCase(); refresh(); };
 document.getElementById("minLevel").oninput = e => { state.minLevel = +e.target.value || 0; refresh(); };
+document.getElementById("maxLevel").oninput = e => { state.maxLevel = e.target.value === "" ? 20 : +e.target.value; refresh(); };
+document.getElementById("showProj").onchange = e => { state.proj = e.target.checked; refresh(); };
+document.getElementById("preset").onclick = () => {
+  for (const [k, el] of Object.entries(kindChips)) {
+    const on = k === "thrall" || k === "compagnon";
+    on ? state.kinds.add(k) : state.kinds.delete(k); el.classList.toggle("on", on);
+  }
+  state.sort = "value20"; state.dir = -1; refresh();
+};
 
 function visible() {
-  return F.filter(f => state.kinds.has(f.kind)
+  return F.filter(f => state.kinds.has(f.kind) && state.tiers.has(tierKey(f))
     && (!state.faction || f.faction === state.faction)
-    && f.level >= state.minLevel
-    && (!state.q || [f.name, f.race, f.faction, f.role, f.spawn_row, f.species, f.god, KIND_LABEL[f.kind]]
+    && f.level >= state.minLevel && f.level <= state.maxLevel
+    && (!state.q || [f.name, f.race, f.faction, f.role, f.spawn_row, f.species, f.god, KIND_LABEL[f.kind], f.ref && f.ref.type]
       .join(" ").toLowerCase().includes(state.q)));
 }
 
 // ------------------------------------------------------------------ tableau
+const attrVal = (f, k) => state.proj ? f.proj.attributes[k].mean : f.attributes[k].value;
+const cv = (f, w, k) => f[w] ? f[w][k] : null;
 const COLS = [
-  { k: "portrait", t: "", get: () => 0, html: f => `<div class="mini">${portrait(f)}</div>`, nosort: true },
   { k: "name", t: "Nom", get: f => f.name.toLowerCase(), html: f => `<span class="dot" style="background:${kindColor(f.kind)}"></span>${esc(f.name)}` },
-  { k: "kind", t: "Type", get: f => f.kind, html: f => KIND_LABEL[f.kind] },
+  { k: "kind", t: "Type", get: f => (f.ref && f.ref.type) || f.kind, html: f => esc((f.ref && f.ref.type) || KIND_LABEL[f.kind]) },
   { k: "faction", t: "Faction", get: f => f.faction || "", html: f => esc(f.faction || "—") },
-  { k: "tier", t: "Palier", get: f => f.tier === "nommé" ? 5 : (f.tier || 0), html: f => f.tier === "nommé" ? "★ nommé" : (f.tier ? "T" + f.tier : "—"), num: true },
+  { k: "tier", t: "Pal.", get: f => f.tier === "nommé" ? 5 : (f.tier || 0), html: f => f.tier === "nommé" ? "★" : (f.tier ? "T" + f.tier : "—") },
   { k: "level", t: "Niv.", get: f => f.level, html: f => f.level, num: true },
-  ...ATTRS.map(([key, label, abbr]) => ({ k: key, t: abbr, title: label, get: f => f.attributes[key].value,
-    html: f => f.attributes[key].value, num: true, att: true })),
-  { k: "health", t: "PV", get: f => f.health, html: f => f.health.toLocaleString("fr-BE"), num: true },
+  ...ATTRS.filter(([k]) => MAIN_ATTRS.includes(k)).map(([key, label, abbr], i) => ({ k: key, t: abbr, title: label, num: true, att: true, grp: i === 0,
+    get: f => attrVal(f, key), html: f => state.proj && f.proj.levels_left ? `<span class="proj">${nf(attrVal(f, key))}</span>` : nf(attrVal(f, key)) })),
+  { k: "health", t: "PV", title: "PV actuels (équipement compris)", get: f => f.health, html: f => nf(f.health), num: true, grp: true },
+  { k: "hp20", t: "PV@20", title: "PV attendus au niveau 20, sans équipement", get: f => cv(f, "combat_20", "hp") ?? -1, html: f => nf(cv(f, "combat_20", "hp")), num: true },
+  { k: "mstr", t: "Mêlée F", title: "Multiplicateur de dégâts en mêlée avec une arme de force, au niveau 20", get: f => cv(f, "combat_20", "melee_str") ?? -1, html: f => nf(cv(f, "combat_20", "melee_str"), 2), num: true, grp: true },
+  { k: "magi", t: "Mêlée A", title: "Idem avec une arme d'agilité", get: f => cv(f, "combat_20", "melee_agi") ?? -1, html: f => nf(cv(f, "combat_20", "melee_agi"), 2), num: true },
+  { k: "rng", t: "Dist.", title: "Multiplicateur de dégâts à distance (arc), au niveau 20", get: f => cv(f, "combat_20", "ranged") ?? -1, html: f => nf(cv(f, "combat_20", "ranged"), 2), num: true },
+  { k: "value", t: "Valeur", title: "Valeur actuelle : meilleur multiplicateur × PV (sans équipement) / 1000", get: f => cv(f, "combat_now", "value") ?? -1, html: f => nf(cv(f, "combat_now", "value"), 1), num: true, grp: true },
+  { k: "value20", t: "Valeur@20", title: "Valeur attendue au niveau 20", get: f => cv(f, "combat_20", "value") ?? -1,
+    html: f => { const v = cv(f, "combat_20", "value"); return v == null ? "—" : `<b>${nf(v, 1)}</b>`; }, num: true },
   { k: "perks", t: "Perks", get: f => f.perks.length, html: f => f.perks.length || "", num: true },
-  { k: "race", t: "Race", get: f => f.race || "", html: f => esc(f.race || "—") },
 ];
 
-// Plages par attribut pour colorer les cellules (comparaison visuelle)
-const maxAttr = Object.fromEntries(ATTRS.map(([k]) => [k, Math.max(1, ...F.map(f => f.attributes[k].value))]));
-
+const maxCol = {};
 function renderTable(rows) {
+  for (const c of COLS) if (c.att || ["value20", "value", "hp20"].includes(c.k)) maxCol[c.k] = Math.max(1, ...rows.map(f => +c.get(f) || 0));
   const thead = document.querySelector("#tbl thead");
   thead.innerHTML = "<tr>" + COLS.map(c =>
-    `<th data-k="${c.k}" class="${c.num ? "num" : ""} ${state.sort === c.k ? "sorted" : ""}" title="${esc(c.title || "")}">${c.t}${state.sort === c.k ? (state.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr>";
+    `<th data-k="${c.k}" class="${c.num ? "num" : ""} ${c.grp ? "grp" : ""} ${state.sort === c.k ? "sorted" : ""}" title="${esc(c.title || "")}">${c.t}${state.sort === c.k ? (state.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr>";
   thead.querySelectorAll("th").forEach(th => th.onclick = () => {
-    const c = COLS.find(c => c.k === th.dataset.k); if (c.nosort) return;
+    const c = COLS.find(c => c.k === th.dataset.k);
     if (state.sort === c.k) state.dir *= -1; else { state.sort = c.k; state.dir = c.num ? -1 : 1; }
     refresh();
   });
-  const col = COLS.find(c => c.k === state.sort);
+  const col = COLS.find(c => c.k === state.sort) || COLS[4];
   rows.sort((a, b) => { const x = col.get(a), y = col.get(b); return (x < y ? -1 : x > y ? 1 : 0) * state.dir || b.level - a.level; });
   document.querySelector("#tbl tbody").innerHTML = rows.map(f => `<tr data-id="${f.id}" class="${state.sel === f.id ? "sel" : ""}">` +
     COLS.map(c => {
       let style = "";
-      if (c.att) { const v = f.attributes[c.k].value / maxAttr[c.k]; style = `style="background:rgba(212,166,74,${(v * 0.45).toFixed(2)})"`; }
-      return `<td class="${c.num ? "num" : ""} ${c.att ? "att" : ""} ${c.k === "portrait" ? "mini" : ""}" ${style}>${c.html(f)}</td>`;
+      if (maxCol[c.k] != null) { const v = Math.max(0, +c.get(f) || 0) / maxCol[c.k]; style = `style="background:rgba(212,166,74,${(v * 0.42).toFixed(2)})"`; }
+      return `<td class="${c.num ? "num" : ""} ${c.grp ? "grp" : ""}" ${style}>${c.html(f)}</td>`;
     }).join("") + "</tr>").join("");
   document.querySelectorAll("#tbl tbody tr").forEach(tr => tr.onclick = () => select(+tr.dataset.id));
 }
 
 // ------------------------------------------------------------------ fiche
-const fmt = v => v == null ? "—" : Math.round(v).toLocaleString("fr-BE");
+function verdict(f) {
+  const r = f.ref, c = f.combat_20;
+  if (!r || !c) return "";
+  const bits = [];
+  const roleTxt = c.best_role === "distance" ? "à distance (arc)" : `en mêlée, arme ${c.melee_weapon === "force" ? "de force" : "d'agilité"}`;
+  bits.push(`Meilleur usage : <b>${roleTxt}</b> (×${nf(c.best, 2)}).`);
+  if (c.best_role === "distance" && r.melee) bits.push(`Son multiplicateur à distance (${nf(r.ranged, 2)}) dépasse celui de mêlée (${nf(r.melee, 2)}).`);
+  if (c.best_role === "mêlée" && r.ranged && r.ranged > r.melee) bits.push(`Le multiplicateur à distance est plus haut (${nf(r.ranged, 2)}), mais l'Agilité ne suit pas.`);
+  const rk = rank20.get(f.id);
+  if (rk) bits.push(`Rang <b>${rk}</b> sur ${combatants.length} combattants à niveau 20 attendu.`);
+  if (f.proj.levels_left) bits.push(`Reste ${f.proj.levels_left} niveaux à gagner${f.level < 10 ? " et 3 perks (niv. 10, 15, 20)" : f.level < 15 ? " et 2 perks" : f.level < 20 ? " et 1 perk" : ""}.`);
+  else bits.push("Niveau maximum atteint.");
+  if (r.hpv >= 70) bits.push(`Gagne beaucoup de PV par point de Vitalité (${nf(r.hpv)}).`);
+  else if (r.hpv < 35) bits.push(`Gagne peu de PV par point de Vitalité (${nf(r.hpv)}).`);
+  if (r.hpv > 200) bits.push(`<span style="color:var(--bad)">Valeur PV/Vitalité inhabituelle dans la table de référence : à vérifier en jeu.</span>`);
+  return `<div class="verdict">${bits.join(" ")}</div>`;
+}
+
 function select(id) {
   state.sel = id;
   const f = F.find(f => f.id === id);
   document.querySelectorAll("#tbl tbody tr").forEach(tr => tr.classList.toggle("sel", +tr.dataset.id === id));
-  const amax = Math.max(40, ...ATTRS.map(([k]) => f.attributes[k].value));
-  const attrs = ATTRS.map(([k, label]) => {
-    const a = f.attributes[k];
-    const g = [a.base != null && a.base ? `base ${a.base}` : "", a.growth ? `croissance ${Math.round(a.growth * 100)} %` : "",
-      a.food ? `bonus nourriture ${Math.round(a.food * 100)} %` : ""].filter(Boolean).join(" · ");
-    return `<div class="attr"><span>${label}</span><div class="track"><div class="fill" style="width:${(a.value / amax * 100).toFixed(1)}%"></div></div><b class="num">${a.value}</b></div>` +
-      (g ? `<div class="attr"><span></span><span class="g">${g}</span><span></span></div>` : "");
+  const r = f.ref, c0 = f.combat_now, c20 = f.combat_20;
+  const attrRows = ATTRS.map(([k, label]) => {
+    const a = f.attributes[k], p = f.proj.attributes[k];
+    const growth = a.growth != null ? `${nf((a.growth + (a.food || 0)) * 100)} %` : "—";
+    return `<tr><td>${label}</td><td class="num">${a.value}</td><td class="num proj">${f.proj.levels_left ? nf(p.mean) + (p.sd ? ` <span class="muted">±${nf(p.sd)}</span>` : "") : "—"}</td>
+      <td class="num">${p.per_level ? nf(p.per_level, 2) : "—"}</td><td class="num muted">${growth}</td></tr>`;
   }).join("");
+  const combatRows = c20 ? `
+    <tr><td>Mêlée (arme de force)</td><td class="num">×${nf(c0.melee_str, 2)}</td><td class="num proj">×${nf(c20.melee_str, 2)}</td></tr>
+    <tr><td>Mêlée (arme d'agilité)</td><td class="num">×${nf(c0.melee_agi, 2)}</td><td class="num proj">×${nf(c20.melee_agi, 2)}</td></tr>
+    <tr><td>Distance (arc)</td><td class="num">×${nf(c0.ranged, 2)}</td><td class="num proj">×${nf(c20.ranged, 2)}</td></tr>
+    <tr><td>PV sans équipement</td><td class="num">${nf(c0.hp)}</td><td class="num proj">${nf(c20.hp)}</td></tr>
+    <tr><td><b>Valeur</b> (dégâts × PV / 1000)</td><td class="num">${nf(c0.value, 1)}</td><td class="num proj"><b>${nf(c20.value, 1)}</b></td></tr>` : "";
   const perks = f.perks.length ? f.perks.map(p => `<span class="perk" title="identifiant interne ${esc(p)}">${esc(PERKS[p] || "#" + p)}</span>`).join("")
     : `<span class="muted">${f.level < 10 ? "aucun (les perks arrivent aux niveaux 10, 15 et 20)" : "aucun"}</span>`;
   const pos = f.pos, home = f.home;
   const dist = pos && home ? Math.hypot(pos[0] - home[0], pos[1] - home[1]) / 100 : null;
   const tp = pos ? `TeleportPlayer ${pos.map(v => Math.round(v)).join(" ")}` : "";
   document.getElementById("detail").innerHTML = `
-    <div class="portrait">${portrait(f)}</div>
     <h2>${esc(f.name)}</h2>
-    <div class="sub">${KIND_LABEL[f.kind]}${f.role && f.kind !== "familier" && f.kind !== "monture" ? " · " + esc(f.role) : ""}${f.faction ? " · " + esc(f.faction) : ""}${f.tier ? " · " + (f.tier === "nommé" ? "★ nommé" : "palier " + f.tier) : ""}</div>
+    <div class="sub">${esc((r && r.type) || KIND_LABEL[f.kind])}${f.faction ? " · " + esc(f.faction) : ""}${f.tier ? " · " + (f.tier === "nommé" ? "★ nommé" : "palier " + f.tier) : ""}${f.race ? " · " + esc(f.race) : ""}</div>
+    ${verdict(f)}
     <dl>
-      <dt>Niveau</dt><dd>${f.level} <span class="muted">(${fmt(f.xp)} XP, courbe ${esc(f.xp_curve || "?")})</span></dd>
-      <dt>Points de vie</dt><dd>${fmt(f.health)}</dd>
-      ${f.race ? `<dt>Race</dt><dd>${esc(f.race)}${f.female != null ? (f.female ? " · femme" : " · homme") : ""}</dd>` : ""}
+      <dt>Niveau</dt><dd>${f.level} <span class="muted">(${nf(f.xp)} XP, courbe ${esc(f.xp_curve || "?")})</span></dd>
+      <dt>PV actuels</dt><dd>${nf(f.health)}${f.gear_hp ? ` <span class="muted">(dont ~${nf(f.gear_hp)} d'équipement)</span>` : ""}</dd>
       ${f.god ? `<dt>Dieu</dt><dd>${esc(f.god)}</dd>` : ""}
-      <dt>Profil</dt><dd>${esc(f.growth_id || "—")} <span class="muted">/ perks ${esc(f.perk_type || "—")}</span></dd>
     </dl>
-    <h3>Attributs</h3>${attrs}
+    ${c20 ? `<h3>Potentiel de combat</h3>
+      <table class="kv"><tr><th></th><th class="num">actuel</th><th class="num">niv. 20</th></tr>${combatRows}</table>` : ""}
+    <h3>Attributs</h3>
+    <table class="kv"><tr><th></th><th class="num">actuel</th><th class="num">niv. 20</th><th class="num" title="points attendus par niveau">/niv.</th><th class="num" title="croissance (+ bonus de nourriture actuel)">croiss.</th></tr>${attrRows}</table>
+    ${r ? `<h3>Profil de référence</h3>
+    <dl>
+      <dt>Multiplicateurs</dt><dd>mêlée ×${nf(r.melee, 3)} · distance ×${nf(r.ranged, 3)}</dd>
+      <dt>Bonus / point</dt><dd>Force ${nf(r.pct_str, 3)} % · Agilité ${nf(r.pct_agi, 3)} %</dd>
+      <dt>PV</dt><dd>${nf(r.health)} de base, ${nf(r.hpv, 1)} par point de Vitalité</dd>
+      <dt>Armure (nu)</dt><dd>${nf(r.armor)} (${nf((r.armor_dr || 0), 1)} % de réduction)</dd>
+      <dt>Départ</dt><dd>FOR ${nf(r.start_str)} · AGI ${nf(r.start_agi)} · VIT ${nf(r.start_vit)}</dd>
+    </dl>` : ""}
     <h3>Perks</h3>${perks}
     <h3>Comportement</h3>
     <dl>
       <dt>Tactique</dt><dd>${esc(f.tactic || "—")}</dd>
       <dt>En suivant</dt><dd>${esc(f.engage_follow || "—")}</dd>
       <dt>En garde</dt><dd>${esc(f.engage_guard || "—")}</dd>
-      <dt>État IA</dt><dd>${esc(f.ai_state || "—")}</dd>
       <dt>Propriétaire</dt><dd>${esc(f.owner || "—")}</dd>
     </dl>
     <h3>Où le trouver</h3>
     <dl>
       <dt>Position</dt><dd>${pos ? pos.map(v => Math.round(v)).join(", ") : "inconnue"}</dd>
-      <dt>Maison</dt><dd>${home ? home.map(v => Math.round(v)).join(", ") : "—"}</dd>
       ${dist != null ? `<dt>Écart maison</dt><dd>${dist < 1 ? "à son poste" : Math.round(dist) + " m"}</dd>` : ""}
     </dl>
     ${tp ? `Commande admin (console) :<code>${tp}</code><button class="btn" id="copyTp">Copier</button>
       <button class="btn" id="showMap">Voir sur la carte</button>` : ""}
-    <p class="note">Identifiant d'objet ${f.id} · table d'apparition <i>${esc(f.spawn_row || "—")}</i>.
-      Le portrait est une approximation stylisée tirée des paramètres de morphologie, pas le rendu du jeu.</p>`;
+    <details><summary>Comment ces chiffres sont calculés</summary>
+      <p>Gain attendu par niveau et par attribut = (taux de base ${nf(f.growth_rate1 ?? .4, 2)} + croissance + bonus de nourriture) × (1 + ${nf(f.growth_rate2 ?? .4, 2)}).
+      Le ± est un écart-type ; les perks à venir ne sont pas comptés.</p>
+      <p>Dégâts = multiplicateur caché × (1 + attribut × bonus par point). PV = PV de base + (Vitalité − Vitalité de départ) × PV par point.
+      Valeur = meilleur multiplicateur × PV / 1000. Les bonus du joueur, du serveur et de l'arme valent pour tous les thralls et ne changent pas le classement.</p>
+      <p>Profils : tableur communautaire « Conan Thrall Stats » (Xevyr), ligne <i>${esc(f.spawn_row)}</i>.</p>
+    </details>
+    <p class="note">Identifiant d'objet ${f.id}.</p>`;
   const cp = document.getElementById("copyTp");
   if (cp) cp.onclick = () => navigator.clipboard?.writeText(tp).then(() => cp.textContent = "Copié ✓");
   const sm = document.getElementById("showMap");
@@ -394,9 +405,15 @@ document.getElementById("tabList").onclick = () => setView("list");
 document.getElementById("tabMap").onclick = () => setView("map");
 
 document.getElementById("csv").onclick = () => {
-  const head = ["id", "nom", "type", "faction", "palier", "race", "niveau", ...ATTRS.map(a => a[1]), "pv", "perks", "x", "y", "z"];
+  const head = ["id", "nom", "type", "faction", "palier", "race", "niveau", ...ATTRS.map(a => a[1]),
+    ...ATTRS.map(a => a[1] + " niv.20"), "pv", "pv niv.20 (nu)", "mêlée force", "mêlée agilité", "distance",
+    "valeur actuelle", "valeur niv.20", "perks", "x", "y", "z"];
+  const c = (f, w, k) => f[w] ? f[w][k] ?? "" : "";
   const lines = [head.join(";")].concat(visible().map(f => [f.id, f.name, f.kind, f.faction || "", f.tier || "", f.race || "", f.level,
-    ...ATTRS.map(([k]) => f.attributes[k].value), f.health, f.perks.join(" "), ...(f.pos || ["", "", ""]).map(v => v === "" ? "" : Math.round(v))]
+    ...ATTRS.map(([k]) => f.attributes[k].value), ...ATTRS.map(([k]) => f.proj.attributes[k].mean),
+    f.health, c(f, "combat_20", "hp"), c(f, "combat_20", "melee_str"), c(f, "combat_20", "melee_agi"), c(f, "combat_20", "ranged"),
+    c(f, "combat_now", "value"), c(f, "combat_20", "value"),
+    f.perks.join(" "), ...(f.pos || ["", "", ""]).map(v => v === "" ? "" : Math.round(v))]
     .map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv" }));
