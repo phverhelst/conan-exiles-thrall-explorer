@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+# Sauvegardes et sorties générées : à ne pas publier
+*.db
+*.db-wal
+*.db-shm
+thralls.html
+thralls.json
+thralls.csv
+perks.json

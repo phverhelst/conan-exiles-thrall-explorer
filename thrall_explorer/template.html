@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thrall Explorer — Conan Exiles</title>
+<style>
+  :root {
+    --bg: #15120f; --panel: #1e1a16; --panel2: #262019; --line: #3a3027;
+    --ink: #e9dfcf; --mute: #a3937c; --gold: #d4a64a; --blood: #a8402f;
+    --k-thrall: #d4a64a; --k-artiste: #c77dba; --k-familier: #6fb36a;
+    --k-monture: #5fa3c9; --k-golem: #9a9a9a; --k-compagnon: #e8664a; --k-tavernier: #c9a36f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 12px 18px;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { margin: 0; font: 600 20px Georgia, serif; color: var(--gold); letter-spacing: .5px; }
+  header .meta { color: var(--mute); font-size: 13px; }
+  .tabs { margin-left: auto; display: flex; gap: 4px; }
+  .tabs button, .btn { background: var(--panel2); color: var(--ink); border: 1px solid var(--line);
+    padding: 5px 12px; border-radius: 4px; cursor: pointer; font: inherit; }
+  .tabs button.on { background: var(--gold); color: #1a140c; border-color: var(--gold); }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 18px;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  .bar input, .bar select { background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+    padding: 5px 8px; border-radius: 4px; font: inherit; }
+  .bar label { color: var(--mute); display: flex; gap: 6px; align-items: center; }
+  .chips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); border-radius: 12px; padding: 2px 10px; cursor: pointer;
+    color: var(--mute); user-select: none; }
+  .chip.on { color: #16110b; }
+  main { display: grid; grid-template-columns: 1fr 380px; height: calc(100% - 108px); }
+  #listView, #mapView { overflow: auto; }
+  #mapView { position: relative; overflow: hidden; }
+  table { border-collapse: collapse; width: 100%; }
+  th { position: sticky; top: 0; background: var(--panel2); color: var(--mute); font-weight: 600;
+    text-align: left; padding: 6px 6px; cursor: pointer; white-space: nowrap; z-index: 1;
+    border-bottom: 1px solid var(--line); }
+  th.num, td.num { text-align: right; }
+  th.sorted { color: var(--gold); }
+  td { padding: 3px 6px; border-bottom: 1px solid #251f19; white-space: nowrap; }
+  tr { cursor: pointer; }
+  tr:hover td { background: #241e18; }
+  tr.sel td { background: #3a2e1d; }
+  td.att { font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .mini svg { width: 34px; height: 34px; display: block; }
+  .muted { color: var(--mute); }
+  aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 16px; }
+  aside h2 { margin: 4px 0 2px; font: 600 19px Georgia, serif; color: var(--gold); }
+  aside .sub { color: var(--mute); margin-bottom: 10px; }
+  .portrait { display: flex; justify-content: center; background: radial-gradient(#2c241c, #17130f);
+    border: 1px solid var(--line); border-radius: 6px; margin-bottom: 12px; }
+  .portrait svg { width: 200px; height: 200px; }
+  .attr { display: grid; grid-template-columns: 92px 1fr 34px; gap: 8px; align-items: center; margin: 3px 0; }
+  .attr .track { height: 10px; background: #2a231c; border-radius: 5px; position: relative; overflow: hidden; }
+  .attr .fill { position: absolute; inset: 0 auto 0 0; background: var(--gold); border-radius: 5px; }
+  .attr .g { color: var(--mute); font-size: 12px; }
+  dl { display: grid; grid-template-columns: 120px 1fr; gap: 3px 10px; margin: 10px 0; }
+  dt { color: var(--mute); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  code { background: #120f0c; border: 1px solid var(--line); padding: 4px 6px; border-radius: 4px;
+    display: block; font-size: 12px; margin: 4px 0; user-select: all; }
+  .perk { display: inline-block; border: 1px solid var(--line); border-radius: 3px; padding: 1px 6px;
+    margin: 2px 4px 2px 0; background: var(--panel2); }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--mute);
+    margin: 16px 0 6px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #tip { position: absolute; pointer-events: none; background: #000c; border: 1px solid var(--line);
+    padding: 4px 8px; border-radius: 4px; font-size: 12px; display: none; }
+  .maptools { position: absolute; top: 10px; left: 10px; display: flex; gap: 4px; }
+  .note { color: var(--mute); font-size: 12px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Thrall Explorer</h1>
+  <span class="meta" id="meta"></span>
+  <div class="tabs">
+    <button id="tabList" class="on">Liste</button>
+    <button id="tabMap">Carte</button>
+  </div>
+</header>
+<div class="bar">
+  <input id="q" type="search" placeholder="Rechercher (nom, race, faction, rôle…)" size="34">
+  <div class="chips" id="kinds"></div>
+  <label>Faction <select id="faction"><option value="">toutes</option></select></label>
+  <label>Niveau min. <input id="minLevel" type="number" min="0" max="20" value="0" style="width:60px"></label>
+  <span class="muted" id="count"></span>
+  <button class="btn" id="csv">Export CSV</button>
+</div>
+<main>
+  <section id="listView"><table id="tbl"><thead></thead><tbody></tbody></table></section>
+  <section id="mapView" hidden>
+    <canvas id="map"></canvas>
+    <div class="maptools">
+      <button class="btn" id="fit">Recadrer</button>
+      <button class="btn" id="flipX">Miroir X</button>
+      <button class="btn" id="flipY">Miroir Y</button>
+    </div>
+    <div id="tip"></div>
+  </section>
+  <aside id="detail"><p class="muted">Clique sur un follower pour voir sa fiche.</p></aside>
+</main>
+
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const F = DATA.followers;
+const ATTRS = DATA.attributes;           // [[clé, libellé, abréviation], ...]
+const KIND_LABEL = { thrall: "Thrall", artiste: "Artiste", familier: "Familier", monture: "Monture",
+  golem: "Golem", compagnon: "Compagnon", tavernier: "Tavernier", autre: "Autre" };
+const PERKS = DATA.perk_names || {};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const kindColor = k => css("--k-" + k) || "#bbb";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ------------------------------------------------------------------ portrait-robot
+// Approximation stylisée à partir de CharacterLayout : ce n'est PAS le modèle 3D du jeu.
+const SKIN = ["#f1d3bd", "#e8c2a3", "#ddb08e", "#c99772", "#b07f5a", "#93653f", "#7a4f30", "#5e3a22", "#46291a"];
+const HAIR = ["#1b1612", "#2b2018", "#3d2a1b", "#57391f", "#6e4826", "#8a5a2b", "#a8743a",
+              "#c9974f", "#d9bf7a", "#e7d9b0", "#9c3b22", "#bdbdbd"];
+const RACE_TONE = { Nordheimer: [0, 2], Cimmerian: [0, 3], Hyborian: [1, 3], Aquilonian: [1, 3],
+  Zingarian: [2, 4], Hyrkanian: [2, 4], Khitan: [1, 3], Zamorian: [2, 5], Shemite: [3, 5],
+  Stygian: [3, 6], Lemurian: [2, 5], Kushite: [6, 8], Darfari: [6, 8] };
+const RACE_HAIR_MAX = { Kushite: 2, Darfari: 2, Stygian: 3, Shemite: 3, Zamorian: 4, Khitan: 1,
+  Hyrkanian: 3, Zingarian: 4, Lemurian: 3 };
+const PET_ICON = { Cheval: "🐎", Chameau: "🐫", Rhinocéros: "🦏", Chat: "🐈", Lynx: "🐈", Tigre: "🐅",
+  Loup: "🐺", Chien: "🐕", Ours: "🐻", Éléphant: "🐘", Cobra: "🐍", "Géant du givre": "🧊", Golem: "🗿" };
+
+function portrait(f) {
+  const L = f.layout;
+  if (!L) {
+    const icon = PET_ICON[f.species] || (f.kind === "golem" ? "🗿" : "❔");
+    return `<svg viewBox="0 0 100 100"><text x="50" y="66" font-size="52" text-anchor="middle">${icon}</text></svg>`;
+  }
+  // La teinte est un index dans une palette propre à chaque race : on la replace
+  // dans une plage de carnation plausible pour la race (approximation).
+  const tone = RACE_TONE[L.race] ?? [1, 5];
+  const si = tone[0] + Math.round(((L.skin ?? 2) % 9) / 8 * (tone[1] - tone[0]));
+  const skin = SKIN[Math.min(SKIN.length - 1, Math.max(0, si))];
+  const hmax = RACE_HAIR_MAX[L.race] ?? HAIR.length - 1;
+  const hair = HAIR[Math.round(((L.hair_tint ?? 3) % 11) / 10 * hmax)];
+  const fem = !!L.female || f.name === "Liu Fei";
+  const jaw = 1 + 0.12 * (L.JawWidth ?? 0) + 0.04 * (L.CheekWidth ?? 0) - (fem ? 0.05 : 0);
+  const head = L.head ?? 0;
+  const fw = 21 * jaw * (1 + 0.03 * ((head % 3) - 1));        // demi-largeur du visage
+  const fh = 27 + (head % 2) * 2;
+  const eye = 2.6 * Math.max(0.7, Math.min(1.4, L.EyeSize ?? 1));
+  const tilt = Math.max(-8, Math.min(8, L.EyeAngle ?? 0));
+  const nose = 5 * Math.max(0.7, Math.min(1.4, L.NoseSize ?? 1));
+  const lip = 6 * (1 + 0.25 * Math.max(-1, Math.min(1, L.LipSize ?? 0)));
+  const style = (L.hair ?? 0) % 6;
+  const bald = L.hair === -1 || L.hair === -2;
+  let back = "", front = "";
+  if (!bald) {
+    if (fem || style === 2) back = `<path d="M${50 - fw - 4},44 Q50,${6 - style} ${50 + fw + 4},44 L${50 + fw + 6},${style === 1 ? 70 : 92} L${50 - fw - 6},${style === 1 ? 70 : 92} Z" fill="${hair}"/>`;
+    const fringe = [
+      `M${50 - fw},44 Q50,8 ${50 + fw},44 Q${50 + fw - 4},28 50,26 Q${50 - fw + 4},28 ${50 - fw},44 Z`,
+      `M${50 - fw},42 Q50,10 ${50 + fw},42 L${50 + fw - 3},32 Q50,22 ${50 - fw + 3},32 Z`,
+      `M${50 - fw - 1},46 Q50,4 ${50 + fw + 1},46 Q${50 + fw - 8},24 ${50 - 2},30 Q${50 - fw + 6},26 ${50 - fw - 1},46 Z`,
+      `M${50 - fw + 2},36 Q50,16 ${50 + fw - 2},36 Q50,28 ${50 - fw + 2},36 Z`,
+      `M${50 - fw},44 Q${50 - 6},6 ${50 + fw},40 Q${50 + 4},24 ${50 - fw},44 Z`,
+      `M${50 - fw},40 Q50,12 ${50 + fw},40 Q50,30 ${50 - fw},40 Z`,
+    ][style];
+    front = `<path d="${fringe}" fill="${hair}"/>`;
+    if (style === 3 && fem) front += `<circle cx="50" cy="12" r="8" fill="${hair}"/>`;
+  }
+  const beard = !fem && L.facial_hair != null && L.facial_hair >= 0
+    ? `<path d="M${50 - fw + 2},58 Q50,${96 + (L.facial_hair % 3) * 4} ${50 + fw - 2},58 Q50,74 ${50 - fw + 2},58 Z" fill="${hair}" opacity=".95"/>` : "";
+  const paint = L.warpaint ? `<path d="M${50 - fw + 5},52 l10,-3 M${50 + fw - 5},52 l-10,-3" stroke="#8b1d1d" stroke-width="2.5" opacity=".8"/>` : "";
+  const brow = (x, s) => `<path d="M${x - 5},${43 + s * tilt * .15} q5,-3 10,0" stroke="${hair}" stroke-width="${fem ? 1.4 : 2.2}" fill="none"/>`;
+  return `<svg viewBox="0 0 100 100">
+    ${back}
+    <rect x="${50 - 9}" y="${50 + fh - 8}" width="18" height="16" fill="${skin}"/>
+    <path d="M18,100 Q50,${74 + fh - 25} 82,100 Z" fill="#4a3b2c"/>
+    <ellipse cx="${50 - fw}" cy="52" rx="3.5" ry="${5 * (L.EarSize ?? 1)}" fill="${skin}"/>
+    <ellipse cx="${50 + fw}" cy="52" rx="3.5" ry="${5 * (L.EarSize ?? 1)}" fill="${skin}"/>
+    <path d="M${50 - fw},44 Q${50 - fw},${50 + fh} 50,${50 + fh} Q${50 + fw},${50 + fh} ${50 + fw},44 Q${50 + fw},20 50,20 Q${50 - fw},20 ${50 - fw},44 Z" fill="${skin}"/>
+    ${paint}${brow(42, 1)}${brow(58, -1)}
+    <g transform="rotate(${tilt},42,48)"><ellipse cx="42" cy="48" rx="${eye}" ry="${eye * .65}" fill="#fff"/><circle cx="42" cy="48" r="${eye * .5}" fill="#2a2016"/></g>
+    <g transform="rotate(${-tilt},58,48)"><ellipse cx="58" cy="48" rx="${eye}" ry="${eye * .65}" fill="#fff"/><circle cx="58" cy="48" r="${eye * .5}" fill="#2a2016"/></g>
+    <path d="M50,50 L${50 - nose * .5},${50 + nose * 1.3} L${50 + nose * .4},${50 + nose * 1.3}" stroke="#0004" stroke-width="1.3" fill="none"/>
+    <path d="M${50 - lip},${62 + (fh - 27) * .4} Q50,${65 + (fh - 27) * .4} ${50 + lip},${62 + (fh - 27) * .4}" stroke="${fem ? "#a2453d" : "#6d3b2c"}" stroke-width="${fem ? 2.4 : 1.6}" fill="none" stroke-linecap="round"/>
+    ${beard}${front}
+  </svg>`;
+}
+
+// ------------------------------------------------------------------ état & filtres
+const state = { q: "", kinds: new Set(Object.keys(KIND_LABEL).filter(k => F.some(f => f.kind === k))),
+  faction: "", minLevel: 0, sort: "level", dir: -1, sel: null, view: "list" };
+
+const kindsEl = document.getElementById("kinds");
+for (const k of state.kinds) {
+  const n = F.filter(f => f.kind === k).length;
+  const el = document.createElement("span");
+  el.className = "chip on"; el.dataset.k = k; el.style.background = kindColor(k);
+  el.textContent = `${KIND_LABEL[k]} (${n})`;
+  el.onclick = () => { state.kinds.has(k) ? state.kinds.delete(k) : state.kinds.add(k);
+    el.classList.toggle("on"); el.style.background = state.kinds.has(k) ? kindColor(k) : ""; refresh(); };
+  kindsEl.appendChild(el);
+}
+const factions = [...new Set(F.map(f => f.faction).filter(Boolean))].sort();
+const facSel = document.getElementById("faction");
+for (const fa of factions) facSel.add(new Option(fa, fa));
+facSel.onchange = () => { state.faction = facSel.value; refresh(); };
+document.getElementById("q").oninput = e => { state.q = e.target.value.toLowerCase(); refresh(); };
+document.getElementById("minLevel").oninput = e => { state.minLevel = +e.target.value || 0; refresh(); };
+
+function visible() {
+  return F.filter(f => state.kinds.has(f.kind)
+    && (!state.faction || f.faction === state.faction)
+    && f.level >= state.minLevel
+    && (!state.q || [f.name, f.race, f.faction, f.role, f.spawn_row, f.species, f.god, KIND_LABEL[f.kind]]
+      .join(" ").toLowerCase().includes(state.q)));
+}
+
+// ------------------------------------------------------------------ tableau
+const COLS = [
+  { k: "portrait", t: "", get: () => 0, html: f => `<div class="mini">${portrait(f)}</div>`, nosort: true },
+  { k: "name", t: "Nom", get: f => f.name.toLowerCase(), html: f => `<span class="dot" style="background:${kindColor(f.kind)}"></span>${esc(f.name)}` },
+  { k: "kind", t: "Type", get: f => f.kind, html: f => KIND_LABEL[f.kind] },
+  { k: "faction", t: "Faction", get: f => f.faction || "", html: f => esc(f.faction || "—") },
+  { k: "tier", t: "Palier", get: f => f.tier === "nommé" ? 5 : (f.tier || 0), html: f => f.tier === "nommé" ? "★ nommé" : (f.tier ? "T" + f.tier : "—"), num: true },
+  { k: "level", t: "Niv.", get: f => f.level, html: f => f.level, num: true },
+  ...ATTRS.map(([key, label, abbr]) => ({ k: key, t: abbr, title: label, get: f => f.attributes[key].value,
+    html: f => f.attributes[key].value, num: true, att: true })),
+  { k: "health", t: "PV", get: f => f.health, html: f => f.health.toLocaleString("fr-BE"), num: true },
+  { k: "perks", t: "Perks", get: f => f.perks.length, html: f => f.perks.length || "", num: true },
+  { k: "race", t: "Race", get: f => f.race || "", html: f => esc(f.race || "—") },
+];
+
+// Plages par attribut pour colorer les cellules (comparaison visuelle)
+const maxAttr = Object.fromEntries(ATTRS.map(([k]) => [k, Math.max(1, ...F.map(f => f.attributes[k].value))]));
+
+function renderTable(rows) {
+  const thead = document.querySelector("#tbl thead");
+  thead.innerHTML = "<tr>" + COLS.map(c =>
+    `<th data-k="${c.k}" class="${c.num ? "num" : ""} ${state.sort === c.k ? "sorted" : ""}" title="${esc(c.title || "")}">${c.t}${state.sort === c.k ? (state.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr>";
+  thead.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const c = COLS.find(c => c.k === th.dataset.k); if (c.nosort) return;
+    if (state.sort === c.k) state.dir *= -1; else { state.sort = c.k; state.dir = c.num ? -1 : 1; }
+    refresh();
+  });
+  const col = COLS.find(c => c.k === state.sort);
+  rows.sort((a, b) => { const x = col.get(a), y = col.get(b); return (x < y ? -1 : x > y ? 1 : 0) * state.dir || b.level - a.level; });
+  document.querySelector("#tbl tbody").innerHTML = rows.map(f => `<tr data-id="${f.id}" class="${state.sel === f.id ? "sel" : ""}">` +
+    COLS.map(c => {
+      let style = "";
+      if (c.att) { const v = f.attributes[c.k].value / maxAttr[c.k]; style = `style="background:rgba(212,166,74,${(v * 0.45).toFixed(2)})"`; }
+      return `<td class="${c.num ? "num" : ""} ${c.att ? "att" : ""} ${c.k === "portrait" ? "mini" : ""}" ${style}>${c.html(f)}</td>`;
+    }).join("") + "</tr>").join("");
+  document.querySelectorAll("#tbl tbody tr").forEach(tr => tr.onclick = () => select(+tr.dataset.id));
+}
+
+// ------------------------------------------------------------------ fiche
+const fmt = v => v == null ? "—" : Math.round(v).toLocaleString("fr-BE");
+function select(id) {
+  state.sel = id;
+  const f = F.find(f => f.id === id);
+  document.querySelectorAll("#tbl tbody tr").forEach(tr => tr.classList.toggle("sel", +tr.dataset.id === id));
+  const amax = Math.max(40, ...ATTRS.map(([k]) => f.attributes[k].value));
+  const attrs = ATTRS.map(([k, label]) => {
+    const a = f.attributes[k];
+    const g = [a.base != null && a.base ? `base ${a.base}` : "", a.growth ? `croissance ${Math.round(a.growth * 100)} %` : "",
+      a.food ? `bonus nourriture ${Math.round(a.food * 100)} %` : ""].filter(Boolean).join(" · ");
+    return `<div class="attr"><span>${label}</span><div class="track"><div class="fill" style="width:${(a.value / amax * 100).toFixed(1)}%"></div></div><b class="num">${a.value}</b></div>` +
+      (g ? `<div class="attr"><span></span><span class="g">${g}</span><span></span></div>` : "");
+  }).join("");
+  const perks = f.perks.length ? f.perks.map(p => `<span class="perk" title="identifiant interne ${esc(p)}">${esc(PERKS[p] || "#" + p)}</span>`).join("")
+    : `<span class="muted">${f.level < 10 ? "aucun (les perks arrivent aux niveaux 10, 15 et 20)" : "aucun"}</span>`;
+  const pos = f.pos, home = f.home;
+  const dist = pos && home ? Math.hypot(pos[0] - home[0], pos[1] - home[1]) / 100 : null;
+  const tp = pos ? `TeleportPlayer ${pos.map(v => Math.round(v)).join(" ")}` : "";
+  document.getElementById("detail").innerHTML = `
+    <div class="portrait">${portrait(f)}</div>
+    <h2>${esc(f.name)}</h2>
+    <div class="sub">${KIND_LABEL[f.kind]}${f.role && f.kind !== "familier" && f.kind !== "monture" ? " · " + esc(f.role) : ""}${f.faction ? " · " + esc(f.faction) : ""}${f.tier ? " · " + (f.tier === "nommé" ? "★ nommé" : "palier " + f.tier) : ""}</div>
+    <dl>
+      <dt>Niveau</dt><dd>${f.level} <span class="muted">(${fmt(f.xp)} XP, courbe ${esc(f.xp_curve || "?")})</span></dd>
+      <dt>Points de vie</dt><dd>${fmt(f.health)}</dd>
+      ${f.race ? `<dt>Race</dt><dd>${esc(f.race)}${f.female != null ? (f.female ? " · femme" : " · homme") : ""}</dd>` : ""}
+      ${f.god ? `<dt>Dieu</dt><dd>${esc(f.god)}</dd>` : ""}
+      <dt>Profil</dt><dd>${esc(f.growth_id || "—")} <span class="muted">/ perks ${esc(f.perk_type || "—")}</span></dd>
+    </dl>
+    <h3>Attributs</h3>${attrs}
+    <h3>Perks</h3>${perks}
+    <h3>Comportement</h3>
+    <dl>
+      <dt>Tactique</dt><dd>${esc(f.tactic || "—")}</dd>
+      <dt>En suivant</dt><dd>${esc(f.engage_follow || "—")}</dd>
+      <dt>En garde</dt><dd>${esc(f.engage_guard || "—")}</dd>
+      <dt>État IA</dt><dd>${esc(f.ai_state || "—")}</dd>
+      <dt>Propriétaire</dt><dd>${esc(f.owner || "—")}</dd>
+    </dl>
+    <h3>Où le trouver</h3>
+    <dl>
+      <dt>Position</dt><dd>${pos ? pos.map(v => Math.round(v)).join(", ") : "inconnue"}</dd>
+      <dt>Maison</dt><dd>${home ? home.map(v => Math.round(v)).join(", ") : "—"}</dd>
+      ${dist != null ? `<dt>Écart maison</dt><dd>${dist < 1 ? "à son poste" : Math.round(dist) + " m"}</dd>` : ""}
+    </dl>
+    ${tp ? `Commande admin (console) :<code>${tp}</code><button class="btn" id="copyTp">Copier</button>
+      <button class="btn" id="showMap">Voir sur la carte</button>` : ""}
+    <p class="note">Identifiant d'objet ${f.id} · table d'apparition <i>${esc(f.spawn_row || "—")}</i>.
+      Le portrait est une approximation stylisée tirée des paramètres de morphologie, pas le rendu du jeu.</p>`;
+  const cp = document.getElementById("copyTp");
+  if (cp) cp.onclick = () => navigator.clipboard?.writeText(tp).then(() => cp.textContent = "Copié ✓");
+  const sm = document.getElementById("showMap");
+  if (sm) sm.onclick = () => { setView("map"); centerOn(f); };
+  if (state.view === "map") drawMap();
+}
+
+// ------------------------------------------------------------------ carte
+const canvas = document.getElementById("map"), ctx = canvas.getContext("2d"), tip = document.getElementById("tip");
+const view = { s: 1, ox: 0, oy: 0, fx: 1, fy: 1 };
+let mapRows = [];
+function w2s(x, y) { return [(x * view.fx) * view.s + view.ox, (y * view.fy) * view.s + view.oy]; }
+function s2w(px, py) { return [((px - view.ox) / view.s) * view.fx, ((py - view.oy) / view.s) * view.fy]; }
+function fit() {
+  const pts = F.filter(f => f.pos).map(f => f.pos);
+  if (!pts.length) return;
+  const xs = pts.map(p => p[0] * view.fx), ys = pts.map(p => p[1] * view.fy);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const W = canvas.clientWidth, H = canvas.clientHeight, pad = 40;
+  view.s = Math.min((W - 2 * pad) / Math.max(1, x1 - x0), (H - 2 * pad) / Math.max(1, y1 - y0));
+  view.ox = pad - x0 * view.s + ((W - 2 * pad) - (x1 - x0) * view.s) / 2;
+  view.oy = pad - y0 * view.s + ((H - 2 * pad) - (y1 - y0) * view.s) / 2;
+}
+function centerOn(f) {
+  if (!f.pos) return;
+  view.s = Math.max(view.s, 0.02);
+  const [px, py] = w2s(f.pos[0], f.pos[1]);
+  view.ox += canvas.clientWidth / 2 - px; view.oy += canvas.clientHeight / 2 - py;
+  drawMap();
+}
+function drawMap() {
+  const dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = css("--bg"); ctx.fillRect(0, 0, W, H);
+  // échelle : barre de 100 m
+  const m100 = 10000 * view.s;
+  ctx.fillStyle = "#6b5d4a"; ctx.font = "12px sans-serif";
+  if (m100 > 20 && m100 < W / 2) { ctx.fillRect(16, H - 20, m100, 3); ctx.fillText("100 m", 16, H - 26); }
+  ctx.fillStyle = "#4a3f33";
+  for (const [x, y] of DATA.world) { const [px, py] = w2s(x, y); if (px > -5 && py > -5 && px < W + 5 && py < H + 5) ctx.fillRect(px - 1, py - 1, 2, 2); }
+  mapRows = visible().filter(f => f.pos);
+  for (const f of mapRows) {
+    const [px, py] = w2s(f.pos[0], f.pos[1]);
+    ctx.beginPath(); ctx.arc(px, py, f.id === state.sel ? 7 : 4.5, 0, 7);
+    ctx.fillStyle = kindColor(f.kind); ctx.fill();
+    if (f.id === state.sel) { ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+      if (f.home) { const [hx, hy] = w2s(f.home[0], f.home[1]); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#fff8";
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(hx, hy); ctx.stroke(); ctx.setLineDash([]); } }
+  }
+}
+function pick(ev) {
+  const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  let best = null, bd = 100;
+  for (const f of mapRows) { const [px, py] = w2s(f.pos[0], f.pos[1]); const d = (px - mx) ** 2 + (py - my) ** 2; if (d < bd) { bd = d; best = f; } }
+  return [best, mx, my];
+}
+let drag = null;
+canvas.onmousedown = e => { drag = { x: e.clientX, y: e.clientY, ox: view.ox, oy: view.oy, moved: false }; canvas.style.cursor = "grabbing"; };
+window.onmouseup = e => { if (drag && !drag.moved && e.target === canvas) { const [f] = pick(e); if (f) select(f.id); } drag = null; canvas.style.cursor = "grab"; };
+canvas.onmousemove = e => {
+  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    view.ox = drag.ox + dx; view.oy = drag.oy + dy; drawMap(); return; }
+  const [f, mx, my] = pick(e);
+  if (f) { tip.style.display = "block"; tip.style.left = mx + 12 + "px"; tip.style.top = my + 12 + "px";
+    tip.innerHTML = `<b>${esc(f.name)}</b> · niv. ${f.level}<br>${KIND_LABEL[f.kind]}${f.role ? " · " + esc(f.role) : ""}`; }
+  else tip.style.display = "none";
+};
+canvas.onwheel = e => { e.preventDefault(); const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const k = Math.exp(-e.deltaY * 0.0015); view.ox = mx - (mx - view.ox) * k; view.oy = my - (my - view.oy) * k; view.s *= k; drawMap(); };
+document.getElementById("fit").onclick = () => { fit(); drawMap(); };
+document.getElementById("flipX").onclick = () => { view.fx *= -1; fit(); drawMap(); };
+document.getElementById("flipY").onclick = () => { view.fy *= -1; fit(); drawMap(); };
+window.onresize = () => { if (state.view === "map") drawMap(); };
+
+// ------------------------------------------------------------------ vues, export
+function setView(v) {
+  state.view = v;
+  document.getElementById("listView").hidden = v !== "list";
+  document.getElementById("mapView").hidden = v !== "map";
+  document.getElementById("tabList").classList.toggle("on", v === "list");
+  document.getElementById("tabMap").classList.toggle("on", v === "map");
+  if (v === "map") { if (!view.init) { fit(); view.init = true; } drawMap(); }
+}
+document.getElementById("tabList").onclick = () => setView("list");
+document.getElementById("tabMap").onclick = () => setView("map");
+
+document.getElementById("csv").onclick = () => {
+  const head = ["id", "nom", "type", "faction", "palier", "race", "niveau", ...ATTRS.map(a => a[1]), "pv", "perks", "x", "y", "z"];
+  const lines = [head.join(";")].concat(visible().map(f => [f.id, f.name, f.kind, f.faction || "", f.tier || "", f.race || "", f.level,
+    ...ATTRS.map(([k]) => f.attributes[k].value), f.health, f.perks.join(" "), ...(f.pos || ["", "", ""]).map(v => v === "" ? "" : Math.round(v))]
+    .map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv" }));
+  a.download = "thralls.csv"; a.click();
+};
+
+function refresh() {
+  const rows = visible();
+  document.getElementById("count").textContent = `${rows.length} / ${F.length} affichés`;
+  renderTable(rows);
+  if (state.view === "map") drawMap();
+}
+document.getElementById("meta").textContent =
+  `${F.length} followers · ${DATA.guilds.length ? "clan " + DATA.guilds.join(", ") + " · " : ""}sauvegarde ${DATA.source} · ${DATA.saved_at}`;
+refresh();
+</script>
+</body>
+</html>
