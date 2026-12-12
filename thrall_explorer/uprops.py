@@ -1,17 +1,17 @@
-"""Décodeur des blobs de la table `properties` de game.db (Conan Exiles, UE5).
+"""Decoder for the blobs of the `properties` table in game.db (Conan Exiles, UE5).
 
-Chaque blob commence par un en-tête de 12 octets :
-    int32 version du paquet (0x20c = 524), int32 version licencié (0x3fa = 1018),
-    int32 « kind » (0 = valeur brute, 1 = valeur précédée d'un bloc d'en-tête propre).
+Every blob starts with a 12-byte header:
+    int32 package version (0x20c = 524 for UE5, 0x1ff for legacy UE4 blobs),
+    int32 licensee version (0x3fa = 1018),
+    int32 "kind" (0 = raw value, 1 = value preceded by its own header block).
 
-Les valeurs structurées (ex. m_ProgressionInfo, CharacterLayout) sont des listes
-de propriétés « taggées » au format UE 5.4+ : chaque balise porte son nom, puis
-son type complet sous forme d'arbre (FPropertyTypeName : nom + nombre d'enfants,
-en pré-ordre), puis sa taille et un octet de drapeaux. La liste se termine par
-le nom "None".
+Structured values (e.g. m_ProgressionInfo, CharacterLayout) are lists of
+"tagged" properties in the UE 5.4+ format: each tag carries its name, then its
+complete type as a tree (FPropertyTypeName: name + child count, pre-order),
+then its size and a flags byte. The list ends with the name "None".
 
-Le décodeur est volontairement procédural et tolérant : tout type inconnu est
-sauté grâce à la taille déclarée, et rendu sous forme hexadécimale.
+The decoder is deliberately procedural and lenient: any unknown type is
+skipped using its declared size and returned as hex.
 """
 
 import struct
@@ -24,7 +24,7 @@ FLAG_BOOL_TRUE = 0x10
 
 HEADER_SIZE = 12
 
-# Structures sérialisées en binaire natif (UE5 : doubles pour les vecteurs).
+# Structs serialized as native binary (UE5: doubles for vectors).
 NATIVE_STRUCTS = {
     "Vector": "<3d", "Vector2D": "<2d", "Vector4": "<4d",
     "Rotator": "<3d", "Quat": "<4d",
@@ -42,7 +42,7 @@ class Reader:
 
     def take(self, n):
         if n < 0 or self.p + n > len(self.d):
-            raise ValueError(f"lecture hors limites ({n} octets à {self.p}/{len(self.d)})")
+            raise ValueError(f"read out of bounds ({n} bytes at {self.p}/{len(self.d)})")
         b = self.d[self.p:self.p + n]
         self.p += n
         return b
@@ -73,7 +73,7 @@ class Reader:
         return self.unpack("<d")[0]
 
     def fstring(self):
-        """FString UE : longueur int32 (négative = UTF-16), zéro terminal inclus."""
+        """UE FString: int32 length (negative = UTF-16), trailing NUL included."""
         n = self.i32()
         if n == 0:
             return ""
@@ -88,11 +88,11 @@ class Reader:
 
 
 # --------------------------------------------------------------------------
-# Type complet d'une propriété (FPropertyTypeName)
+# Complete property type (FPropertyTypeName)
 # --------------------------------------------------------------------------
 
 def read_type_name(r):
-    """Renvoie un tuple (nom, [enfants])."""
+    """Return a tuple (name, [children])."""
     name = r.fstring()
     count = r.i32()
     children = [read_type_name(r) for _ in range(count)]
@@ -107,25 +107,25 @@ def type_to_str(t):
 
 
 # --------------------------------------------------------------------------
-# Valeurs
+# Values
 # --------------------------------------------------------------------------
 
 def read_text(r):
-    """FText simplifié : on récupère la chaîne source quand elle est présente."""
+    """Simplified FText: return the source string when there is one."""
     flags = r.u32()
     history = r.i8()
-    if history == -1:  # None : chaîne invariante éventuelle
+    if history == -1:  # None: optional culture-invariant string
         has_invariant = r.u32()
         return r.fstring() if has_invariant else ""
-    if history == 0:  # Base : namespace, clé, chaîne source
+    if history == 0:  # Base: namespace, key, source string
         r.fstring()
         r.fstring()
         return r.fstring()
-    raise ValueError(f"historique FText non géré : {history} (flags {flags})")
+    raise ValueError(f"unsupported FText history: {history} (flags {flags})")
 
 
 def read_value(r, t, size, in_container=False):
-    """Lit une valeur de type t. `size` n'est fiable qu'hors conteneur."""
+    """Read a value of type t. `size` is only reliable outside containers."""
     name, children = t
     if name == "IntProperty":
         return r.i32()
@@ -149,7 +149,7 @@ def read_value(r, t, size, in_container=False):
     if name == "EnumProperty":
         return r.fstring()
     if name == "ByteProperty":
-        # Avec une énumération associée, la valeur est un nom ; sinon un octet.
+        # With an associated enum the value is a name; otherwise a byte.
         if children and not in_container:
             return r.fstring()
         if children and in_container:
@@ -185,12 +185,12 @@ def read_value(r, t, size, in_container=False):
             out[k if not isinstance(k, (list, dict)) else repr(k)] = v
         return out
     if in_container:
-        raise ValueError(f"type inconnu dans un conteneur : {type_to_str(t)}")
+        raise ValueError(f"unknown type inside a container: {type_to_str(t)}")
     return {"_type": type_to_str(t), "_hex": r.take(size).hex()}
 
 
 def read_tagged(r):
-    """Liste de propriétés taggées jusqu'à "None" (format choisi selon l'en-tête)."""
+    """Tagged property list up to "None" (format chosen from the header)."""
     if getattr(r, "legacy", False):
         return read_tagged_ue4(r)
     out = {}
@@ -220,7 +220,7 @@ def read_tagged(r):
                 r.p = start
                 value = {"_type": type_to_str(t), "_error": str(e),
                          "_hex": r.take(size).hex()}
-            if r.p != start + size:  # resynchronisation sur la taille déclarée
+            if r.p != start + size:  # resync on the declared size
                 r.p = start + size
         key = name if idx == 0 else f"{name}[{idx}]"
         out[key] = value
@@ -228,13 +228,13 @@ def read_tagged(r):
 
 
 # --------------------------------------------------------------------------
-# Ancien format UE4 (blobs non réécrits depuis la migration du jeu vers UE5)
+# Legacy UE4 format (blobs not rewritten since the game moved to UE5)
 # --------------------------------------------------------------------------
 
 def read_tag_ue4(r):
-    """Balise UE4 : nom, type, taille, index, données propres au type, GUID optionnel.
+    """UE4 tag: name, type, size, index, type-specific data, optional GUID.
 
-    Renvoie (nom, arbre de type au format UE5, taille, index, valeur bool).
+    Returns (name, UE5-style type tree, size, index, bool value).
     """
     name = r.fstring()
     if name in ("None", ""):
@@ -267,7 +267,7 @@ def read_value_ue4(r, t, size):
         if name == "SetProperty":
             r.i32()
         count = r.i32()
-        inner = read_tag_ue4(r)  # balise descriptive de l'élément
+        inner = read_tag_ue4(r)  # tag describing the element type
         sname = inner[1][1][0][0] if inner and inner[1][1] else ""
         items = []
         for _ in range(count):
@@ -283,11 +283,11 @@ def read_value_ue4(r, t, size):
         if sname == "Guid":
             return r.guid()
         if sname in NATIVE_STRUCTS:
-            fmt = NATIVE_STRUCTS[sname].replace("d", "f")  # UE4 : flottants simples
+            fmt = NATIVE_STRUCTS[sname].replace("d", "f")  # UE4: single-precision floats
             return list(r.unpack(fmt))
         return read_tagged_ue4(r)
     if name in ("ArrayProperty", "SetProperty", "MapProperty"):
-        # Conteneurs de types simples : même encodage qu'en UE5.
+        # Containers of simple types: same encoding as UE5.
         return read_value(r, t, size)
     return read_value(r, t, size)
 
@@ -314,16 +314,16 @@ def read_tagged_ue4(r):
 
 
 # --------------------------------------------------------------------------
-# Points d'entrée
+# Entry points
 # --------------------------------------------------------------------------
 
 def blob_reader(blob):
-    """Reader positionné après l'en-tête de 12 octets ; renvoie (reader, kind)."""
+    """Reader positioned after the 12-byte header; returns (reader, kind)."""
     r = Reader(blob)
     version = r.i32()
     r.i32()
     kind = r.i32()
-    r.legacy = version < 0x20C  # 0x1ff observé pour les blobs UE4
+    r.legacy = version < 0x20C  # 0x1ff observed for UE4 blobs
     return r, kind
 
 
@@ -353,7 +353,7 @@ def decode_vector(blob):
 
 
 def decode_text(blob):
-    """ThrallName / PetName : kind 1, GUID 16 octets, taille int32, puis FText."""
+    """ThrallName / PetName: kind 1, 16-byte GUID, int32 size, then FText."""
     r, kind = blob_reader(blob)
     if kind == 1:
         r.take(16)
@@ -362,9 +362,9 @@ def decode_text(blob):
 
 
 def decode_owner(blob):
-    """OwnerUniqueID : kind 1, bloc magique 16 octets, type int32, identifiant int64.
+    """OwnerUniqueID: kind 1, 16-byte magic block, int32 type, int64 id.
 
-    Le type 3 correspond à un clan (guilde), sinon à un personnage (observé).
+    Type 3 is a clan (guild); otherwise a character (observed).
     """
     r, kind = blob_reader(blob)
     if kind == 1:
@@ -375,7 +375,7 @@ def decode_owner(blob):
 
 
 def decode_string_array(blob):
-    """m_OwnedPerks : int32 (0), int32 nombre, puis des FString."""
+    """m_OwnedPerks: int32 (0), int32 count, then FStrings."""
     r, _ = blob_reader(blob)
     r.i32()
     n = r.i32()

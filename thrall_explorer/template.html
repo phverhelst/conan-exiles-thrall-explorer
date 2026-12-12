@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,8 +8,8 @@
   :root {
     --bg: #15120f; --panel: #1e1a16; --panel2: #262019; --line: #3a3027;
     --ink: #e9dfcf; --mute: #a3937c; --gold: #d4a64a; --good: #7fb069; --bad: #c8553d;
-    --k-thrall: #d4a64a; --k-artiste: #c77dba; --k-familier: #6fb36a;
-    --k-monture: #5fa3c9; --k-golem: #9a9a9a; --k-compagnon: #e8664a; --k-tavernier: #c9a36f;
+    --k-thrall: #d4a64a; --k-performer: #c77dba; --k-pet: #6fb36a;
+    --k-mount: #5fa3c9; --k-golem: #9a9a9a; --k-companion: #e8664a; --k-barkeeper: #c9a36f;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
@@ -81,44 +81,44 @@
   <h1>Thrall Explorer</h1>
   <span class="meta" id="meta"></span>
   <div class="tabs">
-    <button id="tabList" class="on">Liste</button>
-    <button id="tabMap">Carte</button>
+    <button id="tabList" class="on">List</button>
+    <button id="tabMap">Map</button>
   </div>
 </header>
 <div class="bar">
-  <input id="q" type="search" placeholder="Rechercher (nom, race, faction, rôle…)" size="30">
+  <input id="q" type="search" placeholder="Search (name, race, faction, role…)" size="30">
   <div class="chips" id="kinds"></div>
 </div>
 <div class="bar">
-  <span class="muted">Palier</span><div class="chips" id="tiers"></div>
-  <label title="En jeu, les thralls T4 portent un nom propre"><input type="checkbox" id="namedOnly"> ★ nommés seulement</label>
-  <label>Apparition <select id="spawn"><option value="">toutes</option>
-    <option value="camp">tirés au hasard (camp)</option><option value="unique">uniques (emplacement fixe)</option></select></label>
-  <label>Faction <select id="faction"><option value="">toutes</option></select></label>
-  <label>Niveau <input id="minLevel" type="number" min="0" max="20" value="0" style="width:56px"> à
+  <span class="muted">Tier</span><div class="chips" id="tiers"></div>
+  <label title="In game, T4 thralls carry a proper name"><input type="checkbox" id="namedOnly"> ★ named only</label>
+  <label>Spawn <select id="spawn"><option value="">all</option>
+    <option value="camp">random (camp)</option><option value="unique">unique (fixed spawn)</option></select></label>
+  <label>Faction <select id="faction"><option value="">all</option></select></label>
+  <label>Level <input id="minLevel" type="number" min="0" max="20" value="0" style="width:56px"> to
     <input id="maxLevel" type="number" min="0" max="20" value="20" style="width:56px"></label>
-  <label title="Affiche dans le tableau les attributs attendus au niveau 20 plutôt que les valeurs actuelles">
-    <input type="checkbox" id="showProj"> attributs projetés niv. 20</label>
-  <button class="btn" id="preset">Combattants à monter</button>
+  <label title="Show the attributes expected at level 20 instead of the current values">
+    <input type="checkbox" id="showProj"> projected lvl 20 attributes</label>
+  <button class="btn" id="preset">Fighters to level</button>
   <span class="muted" id="count"></span>
   <button class="btn" id="csv">Export CSV</button>
 </div>
-<div class="warn" id="noref" hidden>Table de référence absente : multiplicateurs de dégâts et PV projetés indisponibles.
-  Relancez avec <b>--update-stats</b>.</div>
+<div class="warn" id="noref" hidden>No reference table: damage multipliers and projected health are unavailable.
+  Run again with <b>--update-stats</b>.</div>
 <main>
   <section id="listView"><table id="tbl"><thead></thead><tbody></tbody></table></section>
   <section id="mapView" hidden>
     <canvas id="map"></canvas>
     <div class="maptools">
-      <button class="btn" id="fit">Recadrer</button>
-      <button class="btn" id="flipX">Miroir X</button>
-      <button class="btn" id="flipY">Miroir Y</button>
+      <button class="btn" id="fit">Fit</button>
+      <button class="btn" id="flipX">Mirror X</button>
+      <button class="btn" id="flipY">Mirror Y</button>
     </div>
     <div id="tip"></div>
   </section>
-  <aside id="detail"><p class="muted">Clique sur un follower pour voir sa fiche.</p>
-    <p class="note">Le tableau classe par défaut sur la <b>valeur au niveau 20</b> : dégâts relatifs × PV / 1000,
-      calculés à partir des attributs attendus au niveau 20 et de la table de référence des thralls.</p></aside>
+  <aside id="detail"><p class="muted">Click a follower to see its sheet.</p>
+    <p class="note">By default the table is sorted by <b>value at level 20</b>: relative damage × health / 1000,
+      computed from the attributes expected at level 20 and the thrall reference table.</p></aside>
 </main>
 
 <script id="data" type="application/json">/*DATA*/</script>
@@ -126,23 +126,23 @@
 "use strict";
 const DATA = JSON.parse(document.getElementById("data").textContent);
 const F = DATA.followers;
-const ATTRS = DATA.attributes;           // [[clé, libellé, abréviation], ...]
+const ATTRS = DATA.attributes;           // [[key, label, abbreviation], ...]
 const MAIN_ATTRS = ["strength", "agility", "vitality", "grit"];
-const KIND_LABEL = { thrall: "Thrall", artiste: "Artiste", familier: "Familier", monture: "Monture",
-  golem: "Golem", compagnon: "Compagnon", tavernier: "Tavernier", autre: "Autre" };
+const KIND_LABEL = { thrall: "Thrall", performer: "Performer", pet: "Pet", mount: "Mount",
+  golem: "Golem", companion: "Companion", barkeeper: "Barkeeper", other: "Other" };
 const PERKS = DATA.perk_names || {};
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const kindColor = k => css("--k-" + k) || "#bbb";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const nf = (v, d = 0) => v == null ? "—" : Number(v).toLocaleString("fr-BE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const nf = (v, d = 0) => v == null ? "—" : Number(v).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
 const tierKey = f => f.tier ? "T" + f.tier : "-";
 if (!DATA.reference_loaded) document.getElementById("noref").hidden = false;
 
-// Rangs parmi les combattants (thralls + compagnons) pour situer chaque follower
-const combatants = F.filter(f => f.combat_20 && (f.kind === "thrall" || f.kind === "compagnon"));
+// Rank among fighters (thralls + companions) to place each follower
+const combatants = F.filter(f => f.combat_20 && (f.kind === "thrall" || f.kind === "companion"));
 const rank20 = new Map([...combatants].sort((a, b) => b.combat_20.value - a.combat_20.value).map((f, i) => [f.id, i + 1]));
 
-// ------------------------------------------------------------------ état & filtres
+// ------------------------------------------------------------------ state & filters
 const state = { q: "", kinds: new Set(Object.keys(KIND_LABEL).filter(k => F.some(f => f.kind === k))),
   tiers: new Set(["T1", "T2", "T3", "T4", "-"]), faction: "", minLevel: 0, maxLevel: 20, proj: false,
   namedOnly: false, spawn: "",
@@ -161,7 +161,7 @@ for (const k of [...state.kinds]) {
     () => { state.kinds.has(k) ? state.kinds.delete(k) : state.kinds.add(k); return state.kinds.has(k); });
   kindChips[k].style.borderColor = kindColor(k);
 }
-const TIER_LABEL = { T1: "T1", T2: "T2", T3: "T3", T4: "T4", "-": "sans palier" };
+const TIER_LABEL = { T1: "T1", T2: "T2", T3: "T3", T4: "T4", "-": "no tier" };
 for (const t of Object.keys(TIER_LABEL)) {
   const n = F.filter(f => tierKey(f) === t).length;
   if (!n) { state.tiers.delete(t); continue; }
@@ -180,7 +180,7 @@ document.getElementById("spawn").onchange = e => { state.spawn = e.target.value;
 document.getElementById("showProj").onchange = e => { state.proj = e.target.checked; refresh(); };
 document.getElementById("preset").onclick = () => {
   for (const [k, el] of Object.entries(kindChips)) {
-    const on = k === "thrall" || k === "compagnon";
+    const on = k === "thrall" || k === "companion";
     on ? state.kinds.add(k) : state.kinds.delete(k); el.classList.toggle("on", on);
   }
   state.sort = "value20"; state.dir = -1; refresh();
@@ -196,26 +196,26 @@ function visible() {
       .join(" ").toLowerCase().includes(state.q)));
 }
 
-// ------------------------------------------------------------------ tableau
+// ------------------------------------------------------------------ table
 const attrVal = (f, k) => state.proj ? f.proj.attributes[k].mean : f.attributes[k].value;
 const cv = (f, w, k) => f[w] ? f[w][k] : null;
 const COLS = [
-  { k: "name", t: "Nom", get: f => f.name.toLowerCase(), html: f => `<span class="dot" style="background:${kindColor(f.kind)}"></span>${esc(f.name)}` },
+  { k: "name", t: "Name", get: f => f.name.toLowerCase(), html: f => `<span class="dot" style="background:${kindColor(f.kind)}"></span>${esc(f.name)}` },
   { k: "kind", t: "Type", get: f => (f.ref && f.ref.type) || f.kind, html: f => esc((f.ref && f.ref.type) || KIND_LABEL[f.kind]) },
   { k: "faction", t: "Faction", get: f => f.faction || "", html: f => esc(f.faction || "—") },
-  { k: "tier", t: "Pal.", title: "Palier ; ★ = nommé ; « u » = thrall unique à emplacement fixe",
+  { k: "tier", t: "Tier", title: "Tier; ★ = named; u = unique thrall with a fixed spawn",
     get: f => (f.tier || 0) + (f.named ? .5 : 0),
-    html: f => (f.tier ? "T" + f.tier : "—") + (f.named ? " ★" : "") + (f.unique && f.kind !== "compagnon" ? ' <span class="muted">u</span>' : "") },
-  { k: "level", t: "Niv.", get: f => f.level, html: f => f.level, num: true },
+    html: f => (f.tier ? "T" + f.tier : "—") + (f.named ? " ★" : "") + (f.unique && f.kind !== "companion" ? ' <span class="muted">u</span>' : "") },
+  { k: "level", t: "Lvl", get: f => f.level, html: f => f.level, num: true },
   ...ATTRS.filter(([k]) => MAIN_ATTRS.includes(k)).map(([key, label, abbr], i) => ({ k: key, t: abbr, title: label, num: true, att: true, grp: i === 0,
     get: f => attrVal(f, key), html: f => state.proj && f.proj.levels_left ? `<span class="proj">${nf(attrVal(f, key))}</span>` : nf(attrVal(f, key)) })),
-  { k: "health", t: "PV", title: "PV actuels (équipement compris)", get: f => f.health, html: f => nf(f.health), num: true, grp: true },
-  { k: "hp20", t: "PV@20", title: "PV attendus au niveau 20, sans équipement", get: f => cv(f, "combat_20", "hp") ?? -1, html: f => nf(cv(f, "combat_20", "hp")), num: true },
-  { k: "mstr", t: "Mêlée F", title: "Multiplicateur de dégâts en mêlée avec une arme de force, au niveau 20", get: f => cv(f, "combat_20", "melee_str") ?? -1, html: f => nf(cv(f, "combat_20", "melee_str"), 2), num: true, grp: true },
-  { k: "magi", t: "Mêlée A", title: "Idem avec une arme d'agilité", get: f => cv(f, "combat_20", "melee_agi") ?? -1, html: f => nf(cv(f, "combat_20", "melee_agi"), 2), num: true },
-  { k: "rng", t: "Dist.", title: "Multiplicateur de dégâts à distance (arc), au niveau 20", get: f => cv(f, "combat_20", "ranged") ?? -1, html: f => nf(cv(f, "combat_20", "ranged"), 2), num: true },
-  { k: "value", t: "Valeur", title: "Valeur actuelle : meilleur multiplicateur × PV (sans équipement) / 1000", get: f => cv(f, "combat_now", "value") ?? -1, html: f => nf(cv(f, "combat_now", "value"), 1), num: true, grp: true },
-  { k: "value20", t: "Valeur@20", title: "Valeur attendue au niveau 20", get: f => cv(f, "combat_20", "value") ?? -1,
+  { k: "health", t: "HP", title: "Current health (equipment included)", get: f => f.health, html: f => nf(f.health), num: true, grp: true },
+  { k: "hp20", t: "HP@20", title: "Expected health at level 20, without equipment", get: f => cv(f, "combat_20", "hp") ?? -1, html: f => nf(cv(f, "combat_20", "hp")), num: true },
+  { k: "mstr", t: "Melee S", title: "Melee damage multiplier with a strength weapon, at level 20", get: f => cv(f, "combat_20", "melee_str") ?? -1, html: f => nf(cv(f, "combat_20", "melee_str"), 2), num: true, grp: true },
+  { k: "magi", t: "Melee A", title: "Same with an agility weapon", get: f => cv(f, "combat_20", "melee_agi") ?? -1, html: f => nf(cv(f, "combat_20", "melee_agi"), 2), num: true },
+  { k: "rng", t: "Ranged", title: "Ranged (bow) damage multiplier, at level 20", get: f => cv(f, "combat_20", "ranged") ?? -1, html: f => nf(cv(f, "combat_20", "ranged"), 2), num: true },
+  { k: "value", t: "Value", title: "Current value: best multiplier × health (without equipment) / 1000", get: f => cv(f, "combat_now", "value") ?? -1, html: f => nf(cv(f, "combat_now", "value"), 1), num: true, grp: true },
+  { k: "value20", t: "Value@20", title: "Expected value at level 20", get: f => cv(f, "combat_20", "value") ?? -1,
     html: f => { const v = cv(f, "combat_20", "value"); return v == null ? "—" : `<b>${nf(v, 1)}</b>`; }, num: true },
   { k: "perks", t: "Perks", get: f => f.perks.length, html: f => f.perks.length || "", num: true },
 ];
@@ -242,22 +242,22 @@ function renderTable(rows) {
   document.querySelectorAll("#tbl tbody tr").forEach(tr => tr.onclick = () => select(+tr.dataset.id));
 }
 
-// ------------------------------------------------------------------ fiche
+// ------------------------------------------------------------------ detail sheet
 function verdict(f) {
   const r = f.ref, c = f.combat_20;
   if (!r || !c) return "";
   const bits = [];
-  const roleTxt = c.best_role === "distance" ? "à distance (arc)" : `en mêlée, arme ${c.melee_weapon === "force" ? "de force" : "d'agilité"}`;
-  bits.push(`Meilleur usage : <b>${roleTxt}</b> (×${nf(c.best, 2)}).`);
-  if (c.best_role === "distance" && r.melee) bits.push(`Son multiplicateur à distance (${nf(r.ranged, 2)}) dépasse celui de mêlée (${nf(r.melee, 2)}).`);
-  if (c.best_role === "mêlée" && r.ranged && r.ranged > r.melee) bits.push(`Le multiplicateur à distance est plus haut (${nf(r.ranged, 2)}), mais l'Agilité ne suit pas.`);
+  const roleTxt = c.best_role === "ranged" ? "ranged (bow)" : `melee, ${c.melee_weapon} weapon`;
+  bits.push(`Best use: <b>${roleTxt}</b> (×${nf(c.best, 2)}).`);
+  if (c.best_role === "ranged" && r.melee) bits.push(`Its ranged multiplier (${nf(r.ranged, 2)}) beats its melee one (${nf(r.melee, 2)}).`);
+  if (c.best_role === "melee" && r.ranged && r.ranged > r.melee) bits.push(`Its ranged multiplier is higher (${nf(r.ranged, 2)}), but Agility does not keep up.`);
   const rk = rank20.get(f.id);
-  if (rk) bits.push(`Rang <b>${rk}</b> sur ${combatants.length} combattants à niveau 20 attendu.`);
-  if (f.proj.levels_left) bits.push(`Reste ${f.proj.levels_left} niveaux à gagner${f.level < 10 ? " et 3 perks (niv. 10, 15, 20)" : f.level < 15 ? " et 2 perks" : f.level < 20 ? " et 1 perk" : ""}.`);
-  else bits.push("Niveau maximum atteint.");
-  if (r.hpv >= 70) bits.push(`Gagne beaucoup de PV par point de Vitalité (${nf(r.hpv)}).`);
-  else if (r.hpv < 35) bits.push(`Gagne peu de PV par point de Vitalité (${nf(r.hpv)}).`);
-  if (r.hpv > 200) bits.push(`<span style="color:var(--bad)">Valeur PV/Vitalité inhabituelle dans la table de référence : à vérifier en jeu.</span>`);
+  if (rk) bits.push(`Rank <b>${rk}</b> of ${combatants.length} fighters at expected level 20.`);
+  if (f.proj.levels_left) bits.push(`${f.proj.levels_left} levels left${f.level < 10 ? " and 3 perks (lvl 10, 15, 20)" : f.level < 15 ? " and 2 perks" : f.level < 20 ? " and 1 perk" : ""}.`);
+  else bits.push("Maximum level reached.");
+  if (r.hpv >= 70) bits.push(`Gains a lot of health per Vitality point (${nf(r.hpv)}).`);
+  else if (r.hpv < 35) bits.push(`Gains little health per Vitality point (${nf(r.hpv)}).`);
+  if (r.hpv > 200) bits.push(`<span style="color:var(--bad)">Unusual health-per-Vitality value in the reference table: check in game.</span>`);
   return `<div class="verdict">${bits.join(" ")}</div>`;
 }
 
@@ -273,68 +273,68 @@ function select(id) {
       <td class="num">${p.per_level ? nf(p.per_level, 2) : "—"}</td><td class="num muted">${growth}</td></tr>`;
   }).join("");
   const combatRows = c20 ? `
-    <tr><td>Mêlée (arme de force)</td><td class="num">×${nf(c0.melee_str, 2)}</td><td class="num proj">×${nf(c20.melee_str, 2)}</td></tr>
-    <tr><td>Mêlée (arme d'agilité)</td><td class="num">×${nf(c0.melee_agi, 2)}</td><td class="num proj">×${nf(c20.melee_agi, 2)}</td></tr>
-    <tr><td>Distance (arc)</td><td class="num">×${nf(c0.ranged, 2)}</td><td class="num proj">×${nf(c20.ranged, 2)}</td></tr>
-    <tr><td>PV sans équipement</td><td class="num">${nf(c0.hp)}</td><td class="num proj">${nf(c20.hp)}</td></tr>
-    <tr><td><b>Valeur</b> (dégâts × PV / 1000)</td><td class="num">${nf(c0.value, 1)}</td><td class="num proj"><b>${nf(c20.value, 1)}</b></td></tr>` : "";
-  const perks = f.perks.length ? f.perks.map(p => `<span class="perk" title="identifiant interne ${esc(p)}">${esc(PERKS[p] || "#" + p)}</span>`).join("")
-    : `<span class="muted">${f.level < 10 ? "aucun (les perks arrivent aux niveaux 10, 15 et 20)" : "aucun"}</span>`;
+    <tr><td>Melee (strength weapon)</td><td class="num">×${nf(c0.melee_str, 2)}</td><td class="num proj">×${nf(c20.melee_str, 2)}</td></tr>
+    <tr><td>Melee (agility weapon)</td><td class="num">×${nf(c0.melee_agi, 2)}</td><td class="num proj">×${nf(c20.melee_agi, 2)}</td></tr>
+    <tr><td>Ranged (bow)</td><td class="num">×${nf(c0.ranged, 2)}</td><td class="num proj">×${nf(c20.ranged, 2)}</td></tr>
+    <tr><td>Health without equipment</td><td class="num">${nf(c0.hp)}</td><td class="num proj">${nf(c20.hp)}</td></tr>
+    <tr><td><b>Value</b> (damage × health / 1000)</td><td class="num">${nf(c0.value, 1)}</td><td class="num proj"><b>${nf(c20.value, 1)}</b></td></tr>` : "";
+  const perks = f.perks.length ? f.perks.map(p => `<span class="perk" title="internal id ${esc(p)}">${esc(PERKS[p] || "#" + p)}</span>`).join("")
+    : `<span class="muted">${f.level < 10 ? "none (perks come at levels 10, 15 and 20)" : "none"}</span>`;
   const pos = f.pos, home = f.home;
   const dist = pos && home ? Math.hypot(pos[0] - home[0], pos[1] - home[1]) / 100 : null;
   const tp = pos ? `TeleportPlayer ${pos.map(v => Math.round(v)).join(" ")}` : "";
   document.getElementById("detail").innerHTML = `
     <h2>${esc(f.name)}</h2>
-    <div class="sub">${esc((r && r.type) || KIND_LABEL[f.kind])}${f.faction ? " · " + esc(f.faction) : ""}${f.tier ? " · T" + f.tier : ""}${f.named ? " ★ nommé" : ""}${f.kind === "compagnon" ? "" : f.unique ? " · unique (emplacement fixe)" : f.tier ? " · tiré au hasard (camp)" : ""}${f.race ? " · " + esc(f.race) : ""}</div>
+    <div class="sub">${esc((r && r.type) || KIND_LABEL[f.kind])}${f.faction ? " · " + esc(f.faction) : ""}${f.tier ? " · T" + f.tier : ""}${f.named ? " ★ named" : ""}${f.kind === "companion" ? "" : f.unique ? " · unique (fixed spawn)" : f.tier ? " · random (camp)" : ""}${f.race ? " · " + esc(f.race) : ""}</div>
     ${verdict(f)}
     <dl>
-      <dt>Niveau</dt><dd>${f.level} <span class="muted">(${nf(f.xp)} XP, courbe ${esc(f.xp_curve || "?")})</span></dd>
-      <dt>PV actuels</dt><dd>${nf(f.health)}${f.gear_hp ? ` <span class="muted">(dont ~${nf(f.gear_hp)} d'équipement)</span>` : ""}</dd>
-      ${f.god ? `<dt>Dieu</dt><dd>${esc(f.god)}</dd>` : ""}
+      <dt>Level</dt><dd>${f.level} <span class="muted">(${nf(f.xp)} XP, ${esc(f.xp_curve || "?")} curve)</span></dd>
+      <dt>Current health</dt><dd>${nf(f.health)}${f.gear_hp ? ` <span class="muted">(~${nf(f.gear_hp)} from equipment)</span>` : ""}</dd>
+      ${f.god ? `<dt>God</dt><dd>${esc(f.god)}</dd>` : ""}
     </dl>
-    ${c20 ? `<h3>Potentiel de combat</h3>
-      <table class="kv"><tr><th></th><th class="num">actuel</th><th class="num">niv. 20</th></tr>${combatRows}</table>` : ""}
-    <h3>Attributs</h3>
-    <table class="kv"><tr><th></th><th class="num">actuel</th><th class="num">niv. 20</th><th class="num" title="points attendus par niveau">/niv.</th><th class="num" title="croissance (+ bonus de nourriture actuel)">croiss.</th></tr>${attrRows}</table>
-    ${r ? `<h3>Profil de référence</h3>
+    ${c20 ? `<h3>Combat potential</h3>
+      <table class="kv"><tr><th></th><th class="num">now</th><th class="num">lvl 20</th></tr>${combatRows}</table>` : ""}
+    <h3>Attributes</h3>
+    <table class="kv"><tr><th></th><th class="num">now</th><th class="num">lvl 20</th><th class="num" title="expected points per level">/lvl</th><th class="num" title="growth (+ current food bonus)">growth</th></tr>${attrRows}</table>
+    ${r ? `<h3>Reference profile</h3>
     <dl>
-      <dt>Multiplicateurs</dt><dd>mêlée ×${nf(r.melee, 3)} · distance ×${nf(r.ranged, 3)}</dd>
-      <dt>Bonus / point</dt><dd>Force ${nf(r.pct_str, 3)} % · Agilité ${nf(r.pct_agi, 3)} %</dd>
-      <dt>PV</dt><dd>${nf(r.health)} de base, ${nf(r.hpv, 1)} par point de Vitalité</dd>
-      <dt>Armure (nu)</dt><dd>${nf(r.armor)} (${nf((r.armor_dr || 0), 1)} % de réduction)</dd>
-      <dt>Départ</dt><dd>FOR ${nf(r.start_str)} · AGI ${nf(r.start_agi)} · VIT ${nf(r.start_vit)}</dd>
+      <dt>Multipliers</dt><dd>melee ×${nf(r.melee, 3)} · ranged ×${nf(r.ranged, 3)}</dd>
+      <dt>Bonus / point</dt><dd>Strength ${nf(r.pct_str, 3)} % · Agility ${nf(r.pct_agi, 3)} %</dd>
+      <dt>Health</dt><dd>${nf(r.health)} base, ${nf(r.hpv, 1)} per Vitality point</dd>
+      <dt>Armour (bare)</dt><dd>${nf(r.armor)} (${nf((r.armor_dr || 0), 1)} % reduction)</dd>
+      <dt>Starting</dt><dd>STR ${nf(r.start_str)} · AGI ${nf(r.start_agi)} · VIT ${nf(r.start_vit)}</dd>
     </dl>` : ""}
     <h3>Perks</h3>${perks}
-    <h3>Comportement</h3>
+    <h3>Behaviour</h3>
     <dl>
-      <dt>Tactique</dt><dd>${esc(f.tactic || "—")}</dd>
-      <dt>En suivant</dt><dd>${esc(f.engage_follow || "—")}</dd>
-      <dt>En garde</dt><dd>${esc(f.engage_guard || "—")}</dd>
-      <dt>Propriétaire</dt><dd>${esc(f.owner || "—")}</dd>
+      <dt>Tactic</dt><dd>${esc(f.tactic || "—")}</dd>
+      <dt>When following</dt><dd>${esc(f.engage_follow || "—")}</dd>
+      <dt>When guarding</dt><dd>${esc(f.engage_guard || "—")}</dd>
+      <dt>Owner</dt><dd>${esc(f.owner || "—")}</dd>
     </dl>
-    <h3>Où le trouver</h3>
+    <h3>Where to find it</h3>
     <dl>
-      <dt>Position</dt><dd>${pos ? pos.map(v => Math.round(v)).join(", ") : "inconnue"}</dd>
-      ${dist != null ? `<dt>Écart maison</dt><dd>${dist < 1 ? "à son poste" : Math.round(dist) + " m"}</dd>` : ""}
+      <dt>Position</dt><dd>${pos ? pos.map(v => Math.round(v)).join(", ") : "unknown"}</dd>
+      ${dist != null ? `<dt>Distance from home</dt><dd>${dist < 1 ? "at its post" : Math.round(dist) + " m"}</dd>` : ""}
     </dl>
-    ${tp ? `Commande admin (console) :<code>${tp}</code><button class="btn" id="copyTp">Copier</button>
-      <button class="btn" id="showMap">Voir sur la carte</button>` : ""}
-    <details><summary>Comment ces chiffres sont calculés</summary>
-      <p>Gain attendu par niveau et par attribut = (taux de base ${nf(f.growth_rate1 ?? .4, 2)} + croissance + bonus de nourriture) × (1 + ${nf(f.growth_rate2 ?? .4, 2)}).
-      Le ± est un écart-type ; les perks à venir ne sont pas comptés.</p>
-      <p>Dégâts = multiplicateur caché × (1 + attribut × bonus par point). PV = PV de base + (Vitalité − Vitalité de départ) × PV par point.
-      Valeur = meilleur multiplicateur × PV / 1000. Les bonus du joueur, du serveur et de l'arme valent pour tous les thralls et ne changent pas le classement.</p>
-      <p>Profils : tableur communautaire « Conan Thrall Stats » (Xevyr), ligne <i>${esc(f.spawn_row)}</i>.</p>
+    ${tp ? `Admin console command:<code>${tp}</code><button class="btn" id="copyTp">Copy</button>
+      <button class="btn" id="showMap">Show on map</button>` : ""}
+    <details><summary>How these numbers are computed</summary>
+      <p>Expected gain per level and attribute = (base rate ${nf(f.growth_rate1 ?? .4, 2)} + growth + food bonus) × (1 + ${nf(f.growth_rate2 ?? .4, 2)}).
+      The ± is one standard deviation; future perks are not included.</p>
+      <p>Damage = hidden multiplier × (1 + attribute × bonus per point). Health = base health + (Vitality − starting Vitality) × health per point.
+      Value = best multiplier × health / 1000. Player, server and weapon bonuses apply to every thrall alike and do not change the ranking.</p>
+      <p>Profiles: Xevyr's community spreadsheet "Conan Thrall Stats", row <i>${esc(f.spawn_row)}</i>.</p>
     </details>
-    <p class="note">Identifiant d'objet ${f.id}.</p>`;
+    <p class="note">Object id ${f.id}.</p>`;
   const cp = document.getElementById("copyTp");
-  if (cp) cp.onclick = () => navigator.clipboard?.writeText(tp).then(() => cp.textContent = "Copié ✓");
+  if (cp) cp.onclick = () => navigator.clipboard?.writeText(tp).then(() => cp.textContent = "Copied ✓");
   const sm = document.getElementById("showMap");
   if (sm) sm.onclick = () => { setView("map"); centerOn(f); };
   if (state.view === "map") drawMap();
 }
 
-// ------------------------------------------------------------------ carte
+// ------------------------------------------------------------------ map
 const canvas = document.getElementById("map"), ctx = canvas.getContext("2d"), tip = document.getElementById("tip");
 const view = { s: 1, ox: 0, oy: 0, fx: 1, fy: 1 };
 let mapRows = [];
@@ -362,7 +362,7 @@ function drawMap() {
   if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = css("--bg"); ctx.fillRect(0, 0, W, H);
-  // échelle : barre de 100 m
+  // scale: 100 m bar
   const m100 = 10000 * view.s;
   ctx.fillStyle = "#6b5d4a"; ctx.font = "12px sans-serif";
   if (m100 > 20 && m100 < W / 2) { ctx.fillRect(16, H - 20, m100, 3); ctx.fillText("100 m", 16, H - 26); }
@@ -392,7 +392,7 @@ canvas.onmousemove = e => {
     view.ox = drag.ox + dx; view.oy = drag.oy + dy; drawMap(); return; }
   const [f, mx, my] = pick(e);
   if (f) { tip.style.display = "block"; tip.style.left = mx + 12 + "px"; tip.style.top = my + 12 + "px";
-    tip.innerHTML = `<b>${esc(f.name)}</b> · niv. ${f.level}<br>${KIND_LABEL[f.kind]}${f.role ? " · " + esc(f.role) : ""}`; }
+    tip.innerHTML = `<b>${esc(f.name)}</b> · lvl ${f.level}<br>${KIND_LABEL[f.kind]}${f.role ? " · " + esc(f.role) : ""}`; }
   else tip.style.display = "none";
 };
 canvas.onwheel = e => { e.preventDefault(); const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
@@ -402,7 +402,7 @@ document.getElementById("flipX").onclick = () => { view.fx *= -1; fit(); drawMap
 document.getElementById("flipY").onclick = () => { view.fy *= -1; fit(); drawMap(); };
 window.onresize = () => { if (state.view === "map") drawMap(); };
 
-// ------------------------------------------------------------------ vues, export
+// ------------------------------------------------------------------ views, export
 function setView(v) {
   state.view = v;
   document.getElementById("listView").hidden = v !== "list";
@@ -415,11 +415,11 @@ document.getElementById("tabList").onclick = () => setView("list");
 document.getElementById("tabMap").onclick = () => setView("map");
 
 document.getElementById("csv").onclick = () => {
-  const head = ["id", "nom", "type", "faction", "palier", "race", "niveau", ...ATTRS.map(a => a[1]),
-    ...ATTRS.map(a => a[1] + " niv.20"), "pv", "pv niv.20 (nu)", "mêlée force", "mêlée agilité", "distance",
-    "valeur actuelle", "valeur niv.20", "perks", "x", "y", "z"];
+  const head = ["id", "name", "kind", "faction", "tier", "named", "race", "level", ...ATTRS.map(a => a[1]),
+    ...ATTRS.map(a => a[1] + " lvl20"), "health", "health lvl20 (bare)", "melee strength", "melee agility", "ranged",
+    "value now", "value lvl20", "perks", "x", "y", "z"];
   const c = (f, w, k) => f[w] ? f[w][k] ?? "" : "";
-  const lines = [head.join(";")].concat(visible().map(f => [f.id, f.name, f.kind, f.faction || "", f.tier || "", f.race || "", f.level,
+  const lines = [head.join(";")].concat(visible().map(f => [f.id, f.name, f.kind, f.faction || "", f.tier || "", f.named ? "yes" : "", f.race || "", f.level,
     ...ATTRS.map(([k]) => f.attributes[k].value), ...ATTRS.map(([k]) => f.proj.attributes[k].mean),
     f.health, c(f, "combat_20", "hp"), c(f, "combat_20", "melee_str"), c(f, "combat_20", "melee_agi"), c(f, "combat_20", "ranged"),
     c(f, "combat_now", "value"), c(f, "combat_20", "value"),
@@ -432,12 +432,12 @@ document.getElementById("csv").onclick = () => {
 
 function refresh() {
   const rows = visible();
-  document.getElementById("count").textContent = `${rows.length} / ${F.length} affichés`;
+  document.getElementById("count").textContent = `${rows.length} / ${F.length} shown`;
   renderTable(rows);
   if (state.view === "map") drawMap();
 }
 document.getElementById("meta").textContent =
-  `${F.length} followers · ${DATA.guilds.length ? "clan " + DATA.guilds.join(", ") + " · " : ""}sauvegarde ${DATA.source} · ${DATA.saved_at}`;
+  `${F.length} followers · ${DATA.guilds.length ? "clan " + DATA.guilds.join(", ") + " · " : ""}save ${DATA.source} · ${DATA.saved_at}`;
 refresh();
 </script>
 </body>

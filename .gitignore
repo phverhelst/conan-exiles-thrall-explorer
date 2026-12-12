@@ -1,6 +1,6 @@
 __pycache__/
 *.pyc
-# Sauvegardes et sorties générées : à ne pas publier
+# Saves and generated output: never commit
 *.db
 *.db-wal
 *.db-shm
@@ -8,5 +8,5 @@ thralls.html
 thralls.json
 thralls.csv
 perks.json
-# Table de référence téléchargée (données communautaires, non redistribuées ici)
+# Downloaded reference table (community data, not redistributed here)
 thrall_stats.csv

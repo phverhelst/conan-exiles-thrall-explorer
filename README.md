@@ -1,143 +1,140 @@
 # Conan Exiles — Thrall Explorer
 
-Petit outil en Python (bibliothèque standard uniquement) qui lit une sauvegarde
-Conan Exiles (`game.db`) et produit une page HTML autonome qui sert à organiser
-les followers de la partie : thralls, artistes, familiers, montures, golems et
-compagnons.
+A small Python tool (standard library only) that reads a Conan Exiles save
+(`game.db`) and builds a self-contained HTML page to organise the followers of
+a game: thralls, performers, pets, mounts, golems and companions.
 
-La page sert d'abord à choisir **quel thrall faire monter pour l'endgame**.
-Chaque follower est projeté au niveau 20 (attributs attendus, avec un
-écart-type), puis comparé aux autres à l'aide de ses multiplicateurs de dégâts
-cachés et de ses PV par point de Vitalité. Ces valeurs varient beaucoup d'un
-thrall à l'autre et le jeu ne les affiche pas. Le tableau se trie par défaut sur
-une « valeur de combat au niveau 20 ». On peut filtrer par type, palier
-(T1 à T4, nommés), faction, plage de niveaux ou texte libre, et basculer
-l'affichage des attributs entre valeurs actuelles et valeurs projetées.
+The page is mainly meant to answer **which thrall to level for the endgame**.
+Each follower is projected to level 20 (expected attributes, with a standard
+deviation) and compared using its hidden damage multipliers and its health per
+Vitality point. These values vary a lot between thralls and the game does not
+show them. By default the table is sorted by a "combat value at level 20". It
+can be filtered by kind, tier (T1 to T4), named thralls only, spawn type
+(random camp spawn or unique fixed spawn), faction, level range or free text,
+and the attribute columns can switch between current and projected values.
 
-Chaque follower a une fiche : un verdict en clair (meilleur usage, rang parmi tes
-combattants, niveaux et perks restants), la comparaison actuel / niveau 20 pour
-la mêlée (arme de force ou d'agilité), la distance et les PV, le détail des
-attributs avec leur gain attendu par niveau, le profil de référence, les perks,
-le comportement, la position et la commande admin `TeleportPlayer`. Une carte
-affiche la position de tous les followers, et l'export CSV porte sur la
-sélection en cours.
+Each follower has a detail sheet: a plain-language verdict (best use, rank
+among your fighters, levels and perks left), a now / level-20 comparison for
+melee (strength or agility weapon), ranged and health, the attributes with
+their expected gain per level, the reference profile, perks, behaviour,
+position and the admin command `TeleportPlayer`. A map shows the position of
+every follower, and the CSV export covers the current selection.
 
-## Utilisation
+## Usage
 
 ```bash
-# Depuis le dossier du dépôt, jeu fermé (ou sur une copie de la sauvegarde) :
-python3 -m thrall_explorer "$HOME/.steam/steam/steamapps/common/Conan Exiles/ConanSandbox/Saved/game.db" -o thralls.html
+# From the repository folder, with the game closed (or on a copy of the save):
+python3 -m thrall_explorer "$HOME/.steam/steam/steamapps/common/Conan Exiles/ConanSandbox/Saved/game.db" --update-stats -o thralls.html
 xdg-open thralls.html
 ```
 
-Au premier lancement, ajoutez `--update-stats` pour télécharger la table de
-référence des thralls (voir plus bas). Elle est ensuite réutilisée.
+`--update-stats` downloads the thrall reference table (see below) on the first
+run; it is reused afterwards.
 
-Options :
+Options:
 
 ```
--o, --output FICHIER   page HTML à produire (défaut : thralls.html)
---stats FICHIER        table de référence des thralls (défaut : thrall_stats.csv)
---update-stats         télécharge la dernière version de cette table
---json FICHIER         exporte aussi les données extraites en JSON
---perks FICHIER        JSON {identifiant: nom} pour afficher le nom des perks
+-o, --output FILE      HTML page to write (default: thralls.html)
+--stats FILE           thrall reference table (default: thrall_stats.csv)
+--update-stats         download the latest version of that table
+--json FILE            also export the extracted data as JSON
+--perks FILE           JSON {perk id: name} to display perk names
 ```
 
-Le programme copie la base (avec ses fichiers `-wal`/`-shm` éventuels) dans un
-répertoire temporaire et l'ouvre en lecture seule. Il n'écrit jamais dans la
-sauvegarde. Sur l'Île de Siptah, la sauvegarde s'appelle `dlc_siptah.db`.
+The program copies the database (with its `-wal`/`-shm` files if any) to a
+temporary folder and opens it read-only. It never writes to the save. On the
+Isle of Siptah the save is called `dlc_siptah.db`.
 
-## Ce que contient la sauvegarde
+## What the save contains
 
-`game.db` est une base SQLite. Les followers sont les objets qui possèdent un
-composant thrall (`…ThrallComponent_C.ThrallInfo` dans la table `properties`).
+`game.db` is an SQLite database. Followers are the objects that have a thrall
+component (`…ThrallComponent_C.ThrallInfo` in the `properties` table).
 
-| Source | Contenu utilisé |
+| Source | Data used |
 |---|---|
-| `properties` | nom personnalisé (`ThrallName`, `PetName`), table d'apparition (`SourceSpawnTable` → faction, rôle, palier, race), progression (`m_ProgressionInfo` : base, croissance, bonus de nourriture), perks (`m_OwnedPerks`), XP, tactique, comportement, propriétaire, maison (`SavedHomeLocation`), morphologie (`CharacterLayout`) |
-| `character_stats` (`stat_type = 0`) | valeurs effectives : 1 = PV, 4 = niveau, 14 = Vitalité, 15 = Ténacité (Grit), 16 = Encombrement, 17 = Force, 18 = Précision, 19 = Agilité, 20 = Survie |
-| `actor_position` | position actuelle et classe de l'acteur |
-| `characters`, `guilds` | noms des propriétaires |
+| `properties` | custom name (`ThrallName`, `PetName`), spawn row (`SourceSpawnTable` → faction, role, tier, race), progression (`m_ProgressionInfo`: base, growth, food bonus, base growth rates), perks (`m_OwnedPerks`), XP, tactic, behaviour, owner, home (`SavedHomeLocation`), appearance (`CharacterLayout`) |
+| `character_stats` (`stat_type = 0`) | effective values: 1 = health, 4 = level, 14 = Vitality, 15 = Grit, 16 = Encumbrance, 17 = Strength, 18 = Accuracy, 19 = Agility, 20 = Survival |
+| `actor_position` | current position and actor class |
+| `characters`, `guilds` | owner names |
 
-Les blobs de `properties` commencent par un en-tête de 12 octets (version
-`0x20c` pour UE5, `0x1ff` pour les blobs UE4 qui n'ont pas été réécrits depuis
-la migration du jeu), suivi soit d'une valeur brute, soit d'une liste de
-propriétés « taggées » Unreal. Le module `thrall_explorer/uprops.py` décode les
-deux formats. Il saute proprement les types qu'il ne connaît pas, grâce à la
-taille déclarée de chaque balise.
+The `properties` blobs start with a 12-byte header (version `0x20c` for UE5,
+`0x1ff` for UE4 blobs that have not been rewritten since the game moved to
+UE5), followed either by a raw value or by a list of Unreal "tagged"
+properties. `thrall_explorer/uprops.py` decodes both formats and cleanly skips
+unknown types using the declared size of each tag.
 
-La correspondance entre les identifiants de statistiques et les attributs a été
-établie en deux temps. Le wiki officiel de Funcom (« Thralls/Pets progression
-system ») donne l'ordre des noms internes. Une corrélation avec les données de
-progression de chaque follower l'a ensuite confirmée.
+The mapping between stat ids and attributes comes from the official Funcom wiki
+("Thralls/Pets progression system"), which gives the order of the internal
+names, and was confirmed by correlation with each follower's progression data.
 
-## Comment le potentiel est calculé
+## How potential is computed
 
-La sauvegarde fournit les attributs actuels, les taux de croissance
-(`m_ProgressionInfo`) et le niveau. Ce qu'un point d'attribut rapporte dépend
-en revanche du modèle de thrall et vient des tables du jeu, qui ne sont pas dans
-la sauvegarde. On le prend dans le tableur communautaire
-[« Conan Thrall Stats » de Xevyr](https://docs.google.com/spreadsheets/d/1ZFwOkOq_cFQ7_-tzvcXlDxiZ8XWL5RD9zMSyPZN6Or0/edit),
-dont la colonne *ID* correspond exactement au `SourceSpawnTable` de la
-sauvegarde. `--update-stats` télécharge son premier onglet, qui correspond à la
-version la plus récente du jeu. Ce tableur ne couvre que les humanoïdes ; les
-familiers et les montures n'ont donc pas d'indicateurs de combat.
+The save provides current attributes, growth rates (`m_ProgressionInfo`) and
+level. What an attribute point is worth, however, depends on the thrall
+template and comes from the game's data tables, which are not in the save. It
+is taken from
+[Xevyr's community spreadsheet "Conan Thrall Stats"](https://docs.google.com/spreadsheets/d/1ZFwOkOq_cFQ7_-tzvcXlDxiZ8XWL5RD9zMSyPZN6Or0/edit),
+whose *ID* column is exactly the save's `SourceSpawnTable`. `--update-stats`
+downloads its first tab, which holds the most recent game version. The
+spreadsheet only covers humanoids, so pets and mounts have no combat
+indicators. It is not redistributed in this repository.
 
-**Progression.** À chaque niveau, chaque attribut gagne un point avec une
-probabilité p = taux de base 1 + croissance + bonus de nourriture, et un second
-jet (taux de base 2) peut en ajouter un. Le gain attendu par niveau vaut donc
-p × (1 + taux 2), soit en pratique (0,4 + croissance) × 1,4. Une régression sur
-224 couples (thrall, attribut) d'une vraie sauvegarde donne 0,556 + 1,58 ×
-croissance, ce qui confirme le modèle ; l'écart de pente vient des perks. Les
-perks à venir (niveaux 10, 15 et 20) sont tirés au hasard et ne sont pas
-projetés.
+**Progression.** At each level, each attribute gains a point with probability
+p = base growth rate 1 + growth + food bonus, and a second roll (base growth
+rate 2) can add one more. The expected gain per level is p × (1 + rate 2),
+in practice (0.4 + growth) × 1.4. A regression over 224 (thrall, attribute)
+pairs from a real save gives 0.556 + 1.58 × growth, which confirms the model;
+the steeper slope comes from perks. Future perks (levels 10, 15 and 20) are
+random and are not projected.
 
-**PV.** PV = PV de base + (Vitalité − Vitalité de départ) × PV par point. Pour
-les thralls sans équipement, la formule retrouve exactement les PV de la
-sauvegarde ; l'excédent des autres est affiché comme bonus d'équipement.
+**Health.** Health = base health + (Vitality − starting Vitality) × health per
+point. For thralls without equipment the formula matches the save exactly; the
+surplus on the others is shown as an equipment bonus.
 
-**Dégâts.** Multiplicateur caché × (1 + attribut × bonus par point), avec la
-Force pour les armes de force, l'Agilité pour les armes d'agilité et les arcs.
-Les bonus qui valent pour tous les thralls (Autorité du joueur, équipement
-« dégâts des followers », réglage du serveur, arme) ne changent pas le
-classement et sont ignorés.
+**Damage.** Hidden multiplier × (1 + attribute × bonus per point), using
+Strength for strength weapons and Agility for agility weapons and bows. Bonuses
+that apply to every thrall (player Authority, "follower damage" gear, server
+settings, the weapon) do not change the ranking and are ignored.
 
-**Valeur de combat** = meilleur multiplicateur × PV / 1000, soit à peu près
-« combien de dégâts le thrall inflige avant de tomber », à soins et armure
-égaux. C'est un critère de tri simple et révisable, pas une simulation de
-combat. Les valeurs inhabituelles de la table de référence (plus de 200 PV par
-point de Vitalité) sont signalées dans la fiche.
+**Combat value** = best multiplier × health / 1000, roughly "how much damage the
+thrall deals before going down", with equal healing and armour. It is a
+simple, revisable sorting key, not a combat simulation. Unusual values in the
+reference table (more than 200 health per Vitality point) are flagged in the
+detail sheet.
 
-## Limites connues
+## Tiers and named thralls
 
-Les **perks** ne sont stockés que par leur identifiant interne (`10`, `266`,
-`Freya1a`…), et les noms se trouvent dans les tables de données du jeu, pas dans
-la sauvegarde. Leur effet est déjà compté dans les attributs affichés. Pour
-avoir les noms, copiez `perks.example.json` en `perks.json`, complétez-le au fil
-des parties en regardant les noms en jeu, et passez-le avec `--perks perks.json`.
+The tier is read from the spawn row id (`…_4_…` for T4). In game, T4 thralls
+carry a proper name, which the reference table confirms. Spawn rows without a
+tier (`Forgotten_Tribe_Berserker`, `Heirs_of_the_North_Lian`, `Teimos`…) are
+unique thralls with a fixed spawn. They are classified as T4 and named when the
+reference table gives them a proper name; otherwise (Devotee, barkeeper, names
+ending in a Roman numeral) they stay without a tier. This is a heuristic:
+`classify_tier` in `analysis.py`.
 
-Le **palier** est lu dans l'identifiant de la table d'apparition (`…_4_…` pour
-T4). En jeu, les T4 portent un nom propre, ce que confirme la table de
-référence. Les identifiants sans palier (`Forgotten_Tribe_Berserker`,
-`Heirs_of_the_North_Lian`, `Teimos`…) désignent des thralls uniques à
-emplacement fixe. Ils sont classés T4 et « nommés » quand la table de référence
-leur donne un nom propre ; sinon (Devotee, tavernier, noms en chiffres romains)
-ils restent sans palier. La page permet de filtrer par palier, sur les seuls
-nommés, et par mode d'apparition (camp aléatoire ou unique). Cette déduction est
-une heuristique : `classify_tier` dans `analysis.py`.
+## Known limitations
 
-Les **noms** viennent, dans cet ordre, du nom présent dans la sauvegarde, de la
-table de référence (en anglais, par exemple « Ogra the Headcleaver »), puis
-d'une reconstitution à partir de la table d'apparition (par exemple
-`Exile_Cook_1_Zamorian` donne « Cuisinier · Zamorienne »).
+**Perks** are only stored by their internal id (`10`, `266`, `Freya1a`…); their
+names live in the game's data tables, not in the save. Their effect is already
+included in the displayed attributes. To get names, copy `perks.example.json`
+to `perks.json`, fill it in as you play by reading the names in game, and pass
+it with `--perks perks.json`.
 
-La **carte** est un nuage de points sans fond de carte. Les boutons « Miroir »
-permettent de l'orienter comme la carte du jeu. Pour retrouver un follower en
-jeu, le plus fiable reste la commande `TeleportPlayer X Y Z`, à taper dans la
-console admin en solo ou en tant qu'administrateur du serveur. Le jeu de base
-sait aussi afficher les followers sur la carte : il faut les cocher dans
-l'onglet *Followers* du menu du personnage.
+**Names** come, in this order, from the save (custom or localised names), from
+the reference table (e.g. "Ogra the Headcleaver"), then from the spawn row
+(e.g. `Exile_Cook_1_Zamorian` gives "Cook · Zamorian").
+
+**Wild thralls are not in the save.** Only persistent actors are stored
+(buildings, placeables, your followers); camp NPCs, including named thralls
+waiting to be captured, are spawned at runtime and never written to `game.db`.
+The tool can therefore not locate thralls to capture.
+
+**The map** is a point cloud without a background map. The "Mirror" buttons
+orient it like the in-game map. To reach a follower in game, the most reliable
+way is the `TeleportPlayer X Y Z` admin console command (single player, or as
+a server admin). The base game can also show followers on the map: tick them in
+the *Followers* tab of the character menu.
 
 ## Licence
 
-MIT — voir [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

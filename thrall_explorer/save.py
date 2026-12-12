@@ -1,10 +1,10 @@
-"""Extraction des followers (thralls, artistes, familiers, montures) depuis game.db.
+"""Extract followers (thralls, performers, pets, mounts) from game.db.
 
-Sources dans la base :
-  properties        blobs par objet (nom, progression, morphologie, propriétaire…)
-  character_stats   valeurs calculées : niveau, PV, attributs (perks compris)
-  actor_position    position et classe de l'acteur
-  characters/guilds noms des propriétaires
+Sources in the database:
+  properties        per-object blobs (name, progression, appearance, owner...)
+  character_stats   computed values: level, health, attributes (perks included)
+  actor_position    actor position and class
+  characters/guilds owner names
 """
 
 import re
@@ -12,20 +12,20 @@ import sqlite3
 
 from . import uprops as U
 
-# Identifiants ECharIntStatID observés dans character_stats (stat_type = 0).
-# Ordre confirmé par le wiki Funcom « Thralls/Pets progression system » et
-# par corrélation avec les BaseStats/StatGrowth de m_ProgressionInfo.
+# ECharIntStatID identifiers observed in character_stats (stat_type = 0).
+# Order confirmed by the Funcom wiki page "Thralls/Pets progression system" and
+# by correlation with BaseStats/StatGrowth in m_ProgressionInfo.
 STAT_HEALTH = 1
 STAT_LEVEL = 4
 ATTRIBUTES = [
-    # (clé, identifiant de stat, nom interne, libellé FR, abréviation)
-    ("strength", 17, "AttributeMight", "Force", "FOR"),
-    ("agility", 19, "AttributeAthleticism", "Agilité", "AGI"),
-    ("vitality", 14, "AttributeHealth", "Vitalité", "VIT"),
-    ("grit", 15, "AttributeStamina", "Ténacité", "TÉN"),
-    ("accuracy", 18, "AttributeAccuracy", "Précision", "PRÉ"),
-    ("encumbrance", 16, "AttributeEncumbrance", "Encombrement", "ENC"),
-    ("survival", 20, "AttributeMetabolism", "Survie", "SUR"),
+    # (key, stat id, internal name, label, abbreviation)
+    ("strength", 17, "AttributeMight", "Strength", "STR"),
+    ("agility", 19, "AttributeAthleticism", "Agility", "AGI"),
+    ("vitality", 14, "AttributeHealth", "Vitality", "VIT"),
+    ("grit", 15, "AttributeStamina", "Grit", "GRT"),
+    ("accuracy", 18, "AttributeAccuracy", "Accuracy", "ACC"),
+    ("encumbrance", 16, "AttributeEncumbrance", "Encumbrance", "ENC"),
+    ("survival", 20, "AttributeMetabolism", "Survival", "SUR"),
 ]
 
 KNOWN_FACTIONS = [
@@ -35,36 +35,25 @@ KNOWN_FACTIONS = [
 ]
 
 ROLES = {
-    "Fighter": "Combattant", "Archer": "Archer", "Bearer": "Porteur",
-    "Entertainer": "Artiste", "Dancer": "Danseur", "Cook": "Cuisinier",
-    "Carpenter": "Charpentier", "Smelter": "Forgeron (fonderie)",
-    "Blacksmith": "Forgeron", "Armorer": "Armurier", "Tanner": "Tanneur",
-    "Alchemist": "Alchimiste", "Taskmaster": "Contremaître",
-    "Priest": "Prêtre", "PriestSet": "Prêtre de Set", "PriestMitra": "Prêtre de Mitra",
-    "PriestYog": "Prêtre de Yog", "PriestYmir": "Prêtre d'Ymir",
-    "PriestCrom": "Prêtre de Crom", "PriestDerketo": "Prêtre de Derketo",
-    "PriestJhebbal": "Prêtre de Jhebbal Sag", "Sorcerer": "Sorcier",
-    "Surge_Sorcerer": "Sorcier", "Pir_Archer": "Archer (pirate)",
-    "Pir_Fighter": "Combattant (pirate)", "Captain": "Capitaine",
+    "Entertainer": "Performer", "Surge_Sorcerer": "Sorcerer",
+    "Pir_Archer": "Archer (pirate)", "Pir_Fighter": "Fighter (pirate)",
+    "PriestSet": "Priest of Set", "PriestMitra": "Priest of Mitra",
+    "PriestYog": "Priest of Yog", "PriestYmir": "Priest of Ymir",
+    "PriestCrom": "Priest of Crom", "PriestDerketo": "Priest of Derketo",
+    "PriestJhebbal": "Priest of Jhebbal Sag",
 }
 
-RACES = {
-    # race interne : (masculin, féminin)
-    "Cimmerian": ("cimmérien", "cimmérienne"), "Nordheimer": ("nordique", "nordique"),
-    "Zamorian": ("zamorien", "zamorienne"), "Stygian": ("stygien", "stygienne"),
-    "Shemite": ("shémite", "shémite"), "Hyborian": ("hyborien", "hyborienne"),
-    "Kushite": ("kushite", "kushite"), "Darfari": ("darfari", "darfari"),
-    "Khitan": ("khitan", "khitane"), "Hyrkanian": ("hyrkanien", "hyrkanienne"),
-    "Zingarian": ("zingaréen", "zingaréenne"), "Lemurian": ("lémurien", "lémurienne"),
-}
+RACES = ("Cimmerian", "Nordheimer", "Zamorian", "Stygian", "Shemite", "Hyborian",
+         "Kushite", "Darfari", "Khitan", "Hyrkanian", "Zingarian", "Lemurian")
 
 PET_HINTS = [
-    ("Horse", "monture", "Cheval"), ("Camel", "monture", "Chameau"),
-    ("Rhino", "monture", "Rhinocéros"), ("HouseCat", "familier", "Chat"),
-    ("BobCat", "familier", "Lynx"), ("Tiger", "familier", "Tigre"),
-    ("Wolf", "familier", "Loup"), ("Dog", "familier", "Chien"),
-    ("Bear", "familier", "Ours"), ("Elephant", "familier", "Éléphant"),
-    ("Cobra", "familier", "Cobra"), ("Frost_Giant", "familier", "Géant du givre"),
+    # (class substring, kind, species)
+    ("Horse", "mount", "Horse"), ("Camel", "mount", "Camel"),
+    ("Rhino", "mount", "Rhino"), ("HouseCat", "pet", "Cat"),
+    ("BobCat", "pet", "Bobcat"), ("Tiger", "pet", "Tiger"),
+    ("Wolf", "pet", "Wolf"), ("Dog", "pet", "Dog"),
+    ("Bear", "pet", "Bear"), ("Elephant", "pet", "Elephant"),
+    ("Cobra", "pet", "Cobra"), ("Frost_Giant", "pet", "Frost giant"),
     ("Golem", "golem", "Golem"),
 ]
 
@@ -78,7 +67,7 @@ def split_camel(s):
 
 
 def parse_spawn_row(row):
-    """Exile_Cook_1_Zamorian -> faction, rôle, palier, race (au mieux)."""
+    """Exile_Cook_1_Zamorian -> faction, role, tier, race (best effort)."""
     info = {"faction": None, "role": None, "tier": None, "row_race": None, "unique": False}
     if not row:
         return info
@@ -95,7 +84,7 @@ def parse_spawn_row(row):
         info["tier"] = int(m.group("tier"))
         info["row_race"] = m.group("race")
     else:
-        # Pas de motif « rôle_palier » : thrall unique (emplacement fixe) ou spécial.
+        # No "role_tier" pattern: unique thrall (fixed spawn) or special case.
         info["unique"] = True
         info["role"] = split_camel(rest.replace("_", " "))
     return info
@@ -103,17 +92,17 @@ def parse_spawn_row(row):
 
 def classify(cls):
     if "Entertainer" in cls:
-        return "artiste", None
+        return "performer", None
     if "Companion" in cls:
-        return "compagnon", None
+        return "companion", None
     if "Barkeeper" in cls:
-        return "tavernier", None
+        return "barkeeper", None
     if "Humanoid" in cls:
         return "thrall", None
     for hint, kind, species in PET_HINTS:
         if hint.lower() in cls.lower():
             return kind, species
-    return "autre", None
+    return "other", None
 
 
 def safe(fn, blob, default=None):
@@ -125,13 +114,12 @@ def safe(fn, blob, default=None):
 
 def load(path):
     con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    con.row_factory = None
 
-    # Propriétaires
+    # Owners
     chars = {cid: name for cid, name in con.execute("select id, char_name from characters")}
     guilds = {gid: name for gid, name in con.execute("select guildId, name from guilds")}
 
-    # Followers = objets ayant un composant thrall (ThrallInfo)
+    # Followers = objects that have a thrall component (ThrallInfo)
     ids = [r[0] for r in con.execute(
         "select distinct object_id from properties where name like '%ThrallInfo'")]
 
@@ -185,7 +173,7 @@ def load(path):
         if owner_type == 3:
             owner = guilds.get(owner_id) or f"clan {owner_id}"
         elif owner_id is not None:
-            owner = chars.get(owner_id) or f"personnage {owner_id}"
+            owner = chars.get(owner_id) or f"character {owner_id}"
         else:
             owner = None
 
@@ -195,11 +183,11 @@ def load(path):
             v = safe(U.decode_string, props.get(key))
             return v.split("::", 1)[1] if v and "::" in v else v
 
-        if kind in ("familier", "monture", "golem"):
+        if kind in ("pet", "mount", "golem"):
             spawn["tier"], spawn["unique"], spawn["faction"] = None, False, None
         if custom_name:
             name = custom_name
-        elif kind == "compagnon":
+        elif kind == "companion":
             name = "Freya" if "Warrior" in cls else "Liu Fei" if "Sorcerer" in cls else split_camel(cls)
         elif species:
             name = species
@@ -208,7 +196,7 @@ def load(path):
         else:
             name = spawn["role"] or split_camel(cls)
             if race in RACES:
-                name += " · " + RACES[race][1 if female else 0].capitalize()
+                name += " · " + race
 
         followers.append({
             "id": oid,
@@ -220,9 +208,9 @@ def load(path):
             "spawn_row": row,
             "faction": spawn["faction"],
             "role": spawn["role"],
-            "tier": spawn["tier"],          # palier lu dans l'identifiant (ou None)
-            "unique": spawn["unique"],      # identifiant sans palier : thrall unique ou spécial
-            "named": False,                 # établi dans analysis.py
+            "tier": spawn["tier"],          # tier read from the spawn row id (or None)
+            "unique": spawn["unique"],      # spawn row without a tier: unique or special
+            "named": False,                 # set in analysis.py
             "race": race,
             "god": god,
             "female": female,
@@ -246,7 +234,7 @@ def load(path):
             "home": home,
         })
 
-    # Contexte de la carte : autres acteurs placés (bâtiments, placeables)
+    # Map context: every other placed actor (buildings, placeables)
     follower_ids = set(ids)
     world = [[round(x), round(y)] for i, (cls, x, y, z) in positions.items()
              if i not in follower_ids and x is not None]

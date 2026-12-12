@@ -1,69 +1,67 @@
-"""Potentiel des followers : projection au niveau 20 et indicateurs de combat.
+"""Follower potential: level-20 projection and combat indicators.
 
-Deux sources :
-  la sauvegarde  — attributs actuels, taux de croissance, niveau ;
-  la table de référence (tableur communautaire « Conan Thrall Stats » de Xevyr,
-  colonne ID = nom de ligne SourceSpawnTable) — PV de base, PV par point de
-  Vitalité, multiplicateurs de dégâts cachés, bonus de dégâts par point.
+Two sources:
+  the save            — current attributes, growth rates, level;
+  the reference table — Xevyr's community spreadsheet "Conan Thrall Stats",
+                        whose ID column equals the SourceSpawnTable row name:
+                        base health, health per Vitality point, hidden damage
+                        multipliers, damage bonus per attribute point.
 
-Toutes les formules sont volontairement simples et explicites, pour pouvoir
-être vérifiées et corrigées.
+All formulas are deliberately simple and explicit so they can be checked and
+corrected.
 
-Progression (wiki Funcom « Thralls/Pets progression system ») : à chaque niveau,
-chaque attribut gagne un point avec une probabilité p = taux de base 1 +
-croissance + bonus de nourriture ; en cas de succès, un second jet (taux de
-base 2) donne un point supplémentaire. Gain attendu par niveau : p × (1 + q).
-Vérifié sur la sauvegarde de référence : régression sur 224 couples
-(thrall, attribut) -> 0,556 + 1,58 × croissance, pour 0,56 + 1,4 × croissance
-attendus (l'écart de pente vient des perks, qui favorisent l'attribut principal).
+Progression (Funcom wiki, "Thralls/Pets progression system"): at each level,
+each attribute gains a point with probability p = base growth rate 1 + growth
++ food bonus; on success, a second roll (base growth rate 2) grants one more
+point. Expected gain per level: p * (1 + rate2).
+Checked against a real save: a regression over 224 (thrall, attribute) pairs
+gives 0.556 + 1.58 * growth, versus 0.56 + 1.4 * growth expected (the steeper
+slope comes from perks, which favour the main attribute).
 
-PV : PV de base + (Vitalité − Vitalité de départ) × PV par point.
-Vérifié : égalité exacte avec la sauvegarde pour les thralls sans équipement ;
-l'excédent observé chez les autres est attribué à l'équipement.
+Health: base health + (Vitality - starting Vitality) * health per point.
+Checked: exact match with the save for thralls without equipment; the surplus
+seen on the others is attributed to equipment.
 
-Dégâts : multiplicateur caché × (1 + attribut × bonus par point / 100),
-avec la Force pour les armes de force et l'Agilité pour les armes d'agilité
-et les arcs. Les bonus du joueur (Autorité, équipement « dégâts des
-followers »), du serveur et des armes s'appliquent à tous les thralls de la
-même façon : ils ne changent pas le classement.
+Damage: hidden multiplier * (1 + attribute * bonus per point / 100), using
+Strength for strength weapons and Agility for agility weapons and bows. Player
+bonuses (Authority, "follower damage" gear), server settings and the weapon
+apply to every thrall alike, so they do not change the ranking.
 
-Valeur de combat = dégâts × PV / 1000 : « combien de dégâts un thrall inflige
-avant de tomber », à soins et armure égaux. C'est un indicateur de tri, pas une
+Combat value = damage * health / 1000: roughly "how much damage a thrall deals
+before going down", with equal healing and armour. It is a sorting key, not a
 simulation.
 """
 
 import csv
-import io
 import math
 import re
 import urllib.request
+from collections import defaultdict
 
 MAX_LEVEL = 20
 SHEET_ID = "1ZFwOkOq_cFQ7_-tzvcXlDxiZ8XWL5RD9zMSyPZN6Or0"
-# Sans paramètre de feuille, gviz renvoie le premier onglet, qui est la version
-# la plus récente du jeu dans ce tableur.
+# Without a sheet parameter, gviz returns the first tab, which holds the most
+# recent game version in this spreadsheet.
 SHEET_CSV_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv"
 SHEET_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit"
 
-COMBAT_KINDS = ("thrall", "compagnon")
-
 ROMAN = re.compile(r"\s(?:I|II|III|IV)$")
-# Noms génériques portés par des thralls sans palier dans leur identifiant.
+# Generic names carried by thralls whose spawn row has no tier.
 GENERIC_NAMES = ("Devotee", "Barkeeper", "Slaver")
 
 
 def classify_tier(f):
-    """Palier et statut « nommé ».
+    """Tier and "named" status.
 
-    En jeu, les thralls T4 portent un nom propre. Les identifiants avec palier
-    (…_4_…) donnent T4 directement. Les identifiants sans palier désignent des
-    thralls uniques à emplacement fixe (Berserker, Lian, Teimos…), eux aussi
-    nommés et de rang T4, ou des cas génériques (Devotee, tavernier…). On les
-    distingue par le nom de la table de référence : un nom en chiffres romains
-    (« Nordheimer Fighter III ») ou de la liste GENERIC_NAMES est générique.
+    In game, T4 thralls carry a proper name. Spawn rows with a tier (..._4_...)
+    give T4 directly. Spawn rows without a tier are unique thralls with a fixed
+    spawn (Berserker, Lian, Teimos...), also named and of T4 rank, or generic
+    cases (Devotee, barkeeper...). They are told apart by the reference table
+    name: a name ending in a Roman numeral ("Nordheimer Fighter III") or listed
+    in GENERIC_NAMES is generic. This is a heuristic.
     """
     ref_name = (f.get("ref") or {}).get("name") or ""
-    if f["kind"] == "compagnon":
+    if f["kind"] == "companion":
         f["named"], f["tier_inferred"] = True, False
         return
     if f["tier"] is not None:
@@ -93,7 +91,7 @@ def _num(s):
 
 
 def load_reference(path):
-    """CSV du tableur -> {ID: {...}} (colonnes repérées par leur intitulé)."""
+    """Spreadsheet CSV -> {ID: {...}} (columns located by their header)."""
     with open(path, encoding="utf-8-sig") as fh:
         rows = list(csv.reader(fh))
     header = [h.strip().lower() for h in rows[0]]
@@ -114,7 +112,7 @@ def load_reference(path):
         "armor": col("armor (wild)"), "armor_dr": col("armor dr (wild)"),
     }
     if c["id"] is None or c["melee"] is None:
-        raise ValueError("colonnes ID / Melee Multiplier introuvables dans la table de référence")
+        raise ValueError("ID / Melee Multiplier columns not found in the reference table")
     ref = {}
     for r in rows[1:]:
         if len(r) <= c["id"] or not r[c["id"]].strip():
@@ -131,7 +129,7 @@ def load_reference(path):
 
 
 def projection(f):
-    """Attributs attendus au niveau 20, avec un écart-type (perks futurs exclus)."""
+    """Expected attributes at level 20, with a standard deviation (future perks excluded)."""
     n = max(0, MAX_LEVEL - f["level"])
     r1 = f.get("growth_rate1") or 0.4
     r2 = f.get("growth_rate2") or 0.4
@@ -142,15 +140,15 @@ def projection(f):
             continue
         p = min(1.0, r1 + (a["growth"] or 0) + (a["food"] or 0))
         e = p * (1 + r2)
-        var = p * (1 + 3 * r2) - e * e  # gain par niveau dans {0, 1, 2}
+        var = p * (1 + 3 * r2) - e * e  # gain per level is 0, 1 or 2
         out[key] = {"mean": round(a["value"] + n * e, 1),
                     "sd": round(math.sqrt(max(0.0, n * var)), 1),
                     "per_level": round(e, 3)}
     return {"levels_left": n, "attributes": out}
 
 
-def combat(f, ref, attrs):
-    """Indicateurs pour un jeu d'attributs (actuels ou projetés)."""
+def combat(ref, attrs):
+    """Combat indicators for a set of attributes (current or projected)."""
     if not ref or ref.get("melee") is None:
         return None
     s, a, v = attrs["strength"], attrs["agility"], attrs["vitality"]
@@ -162,8 +160,8 @@ def combat(f, ref, attrs):
     melee_str = ref["melee"] * (1 + s * ps)
     melee_agi = ref["melee"] * (1 + a * pa)
     ranged = (ref["ranged"] or 0) * (1 + a * pa)
-    best_melee, weapon = (melee_str, "force") if melee_str >= melee_agi else (melee_agi, "agilité")
-    best, role = (best_melee, "mêlée") if best_melee >= ranged else (ranged, "distance")
+    best_melee, weapon = (melee_str, "strength") if melee_str >= melee_agi else (melee_agi, "agility")
+    best, role = (best_melee, "melee") if best_melee >= ranged else (ranged, "ranged")
     return {
         "hp": round(hp) if hp is not None else None,
         "melee_str": round(melee_str, 3), "melee_agi": round(melee_agi, 3),
@@ -178,20 +176,20 @@ def analyse(data, ref):
         r = ref.get(f["spawn_row"]) if ref else None
         f["ref"] = r
         classify_tier(f)
-        if r and r.get("name") and not f.get("custom_name") and f["kind"] in ("thrall", "compagnon", "tavernier", "artiste"):
+        if r and r.get("name") and not f.get("custom_name") \
+                and f["kind"] in ("thrall", "companion", "barkeeper", "performer"):
             f["name"] = r["name"]
         proj = projection(f)
         f["proj"] = proj
         now = {k: a["value"] for k, a in f["attributes"].items()}
         at20 = {k: v["mean"] for k, v in proj["attributes"].items()}
-        f["combat_now"] = combat(f, r, now)
-        f["combat_20"] = combat(f, r, at20)
+        f["combat_now"] = combat(r, now)
+        f["combat_20"] = combat(r, at20)
         if f["combat_now"] and f["combat_now"]["hp"] is not None:
             f["gear_hp"] = f["health"] - f["combat_now"]["hp"]
         else:
             f["gear_hp"] = None
-    # Homonymes (ex. quatre « Devotee » de races différentes) : on ajoute la race.
-    from collections import defaultdict
+    # Homonyms (e.g. four "Devotee" of different races): append the race.
     rows_by_name = defaultdict(set)
     for f in data["followers"]:
         rows_by_name[f["name"]].add(f["spawn_row"])
